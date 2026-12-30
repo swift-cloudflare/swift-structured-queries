@@ -29,6 +29,10 @@ extension QueryExpression {
   public func _columnWidth<Root, Value: QueryExpression>(_ keyPath: KeyPath<Root, Value>) -> Int {
     Value._columnWidth
   }
+#else
+  public func _columnWidth<Root, Value: QueryExpression>(_: (Root) -> Value) -> Int {
+    Value._columnWidth
+  }
 #endif
 
 #if !hasFeature(Embedded)

@@ -61,3 +61,39 @@ struct HighPriority {
   var id: Int
   var title: String
 }
+
+// A default scope, an optional group, a nested group, and a default whose type is not written.
+
+@Selection
+struct Point: Equatable {
+  var x: Double
+  var y: Double?
+}
+
+@Selection
+struct Place: Equatable {
+  var name: String
+  var point: Point
+}
+
+@Table
+struct Event: Equatable {
+  static let all = Self.unscoped.where { !$0.isDeleted }.order { $0.id }
+
+  let id: Int
+  var isDeleted = false
+  var priority = Priority.low
+  var place: Place?
+  var origin: Point
+
+  static let urgent = Self.where { $0.priority.eq(Priority.high) }
+}
+
+@Table
+struct Note {
+  static let all = Self.where { !$0.isDeleted }
+
+  let id: Int
+  var eventID: Int
+  var isDeleted = false
+}

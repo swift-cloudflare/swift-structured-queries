@@ -1,6 +1,8 @@
 #if !hasFeature(Embedded)
   import Foundation
-  import IssueReporting
+  #if canImport(IssueReporting)
+    import IssueReporting
+  #endif
   public import StructuredQueriesCore
 
   extension QueryExpression where QueryValue: _AnyJSONRepresentable {

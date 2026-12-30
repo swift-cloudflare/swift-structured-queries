@@ -15,6 +15,8 @@ from pathlib import Path
 # The largest number of columns that a tuple can have, and of tables in one 'SELECT'.
 COLUMNS = 10
 TABLES = 5
+# The largest number of columns in one 'GROUP BY'.
+GROUPED = 4
 
 SOURCES = Path(__file__).parent.parent / "Sources"
 out = []
@@ -78,7 +80,7 @@ def select_overloads():
     {target}.select(selection)
   }}"""
             )
-        for count in range(2, 5):
+        for count in range(2, GROUPED + 1):
             g = names("G", count)
             members.append(
                 f"""
@@ -203,7 +205,7 @@ def select_overloads():
     Select<{tuple_of(["From"] + tables)}, From, Joins>(clauses: clauses)
   }}"""
             )
-        for count in range(1 if joined else 2, 5):
+        for count in range(1 if joined else 2, GROUPED + 1):
             g = names("G", count)
             pattern = "let g1" if count == 1 else f"let ({', '.join(x.lower() for x in g)})"
             members.append(

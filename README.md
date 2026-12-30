@@ -306,9 +306,14 @@ These parts are missing, because Embedded Swift lacks what they need:
 
 A few things differ:
 
-  * A tuple can have up to 10 columns, and a query up to 5 tables. Elsewhere there is no limit. Change
-    the numbers in `Scripts/generate-embedded-overloads.py` and run it for more.
-  * Select columns after joining. A statement that selects columns cannot be joined.
+  * A tuple can have up to 10 columns, `group(by:)` takes up to 4, and a query up to 5 tables. Elsewhere
+    there is no limit. Change the numbers in `Scripts/generate-embedded-overloads.py` and run it for
+    more.
+  * Select all columns at once, after joining. A statement that already selects columns cannot select
+    more, be counted, or be joined, and one that has joins cannot be joined to another.
+  * `+` for two statements, `Select` without a table, and `map` of an optional expression are missing.
+  * If you implement `queryFragment(decoding:)` for a type of your own, `.select { $0.column.length() }`
+    leaves it out where a tuple, or the column alone, would not.
   * A type that conforms to `AliasName` has to implement `aliasName`.
   * Convert the result of your own function that returns `some QueryExpression` before you assign it to
     a column in an update: `$0.title = SQLQueryExpression(titleCased($0.title))`.

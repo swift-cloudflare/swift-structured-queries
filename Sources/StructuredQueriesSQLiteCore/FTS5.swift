@@ -1,5 +1,7 @@
 #if !hasFeature(Embedded)
-  import IssueReporting
+  #if canImport(IssueReporting)
+    import IssueReporting
+  #endif
   public import StructuredQueriesCore
 
   /// A virtual table using the FTS5 extension.

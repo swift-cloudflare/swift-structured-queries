@@ -188,13 +188,23 @@ public enum _TableColumn<Root: Table, Value: QueryRepresentable> {
       OptionalColumnGroup(base: ColumnGroup(name, keyPath: keyPath(), default: defaultValue()))
     }
   #else
-    // The macros pass a key path literal, which the compiler turns into a function here.
+    // The macros pass a closure in Embedded Swift, and a key path elsewhere.
     public static func `for`(
       _ name: String,
       keyPath get: @escaping (Root) -> Value.QueryOutput,
       default defaultValue: @autoclosure @escaping () -> Value.QueryOutput? = nil
     ) -> TableColumn<Root, Value>
     where Value: QueryBindable {
+      TableColumn(name, keyPath: get, default: defaultValue())
+    }
+
+    // NB: This finds the type of a column whose declaration has only a default.
+    public static func `for`(
+      _ name: String,
+      keyPath get: @escaping (Root) -> Value,
+      default defaultValue: @autoclosure @escaping () -> Value? = nil
+    ) -> TableColumn<Root, Value>
+    where Value: QueryBindable, Value == Value.QueryOutput {
       TableColumn(name, keyPath: get, default: defaultValue())
     }
 

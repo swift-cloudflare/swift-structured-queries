@@ -16,6 +16,13 @@ extension MacroExpansionContext {
       : "\\QueryValue.\(raw: identifier.trimmedDescription)"
   }
 
+  /// The same for a function that does not know the type of the row otherwise.
+  func typedColumnAccessor(_ identifier: some SyntaxProtocol) -> ExprSyntax {
+    isEmbedded
+      ? "{ (row: QueryValue) in row.\(raw: identifier.trimmedDescription) }"
+      : columnAccessor(identifier)
+  }
+
   private var isEmbedded: Bool {
     #if canImport(SwiftSyntax602) && canImport(SwiftIfConfig)
       (try? buildConfiguration?.hasFeature(name: "Embedded")) == true

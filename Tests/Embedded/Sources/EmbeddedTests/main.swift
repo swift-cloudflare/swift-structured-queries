@@ -125,6 +125,61 @@ show(
 show(
   "alias left join", Reminder.leftJoin(Reminder.as(Parent.self).all) { $0.id.eq($1.listID) }.query)
 
+// MARK: Default scopes
+
+show("scoped", Event.all.query)
+show("scoped where", Event.where { $0.id > 1 }.query)
+show("scoped unscoped", Event.unscoped.where { $0.id > 1 }.query)
+show("scoped join", Event.join(Note.all) { $0.id.eq($1.eventID) }.query)
+show(
+  "scoped join where",
+  Event
+    .where { $0.id > 1 }
+    .join(Note.where { $0.id > 2 }) { $0.id.eq($1.eventID) }
+    .select { ($0.id, $1.id) }.query)
+show(
+  "scoped left join",
+  Reminder.leftJoin(Event.where { $0.id > 1 }) { $0.id.eq($1.id) }.select { ($0.id, $1.id) }.query)
+show(
+  "scoped right join",
+  Reminder.rightJoin(Note.where { $0.id > 1 }) { $0.id.eq($1.id) }.select { ($0.id, $1.id) }.query)
+show(
+  "scoped full join",
+  Reminder.fullJoin(Note.unscoped) { $0.id.eq($1.id) }.select { ($0.id, $1.id) }.query)
+show("scoped join none", Reminder.join(Note.none) { $0.id.eq($1.id) }.query)
+show(
+  "scoped three",
+  Reminder
+    .join(RemindersList.all) { $0.listID.eq($1.id) }
+    .join(Note.where { $0.id > 1 }) { $0.id.eq($2.eventID) }
+    .select { ($0.id, $1.id, $2.id) }.query)
+show("scoped member", Event.where { $0.id > 1 }.urgent.query)
+show("scoped chained", Event.unscoped.order { $0.id }.urgent.query)
+show("scoped count", Event.count().query)
+show("scoped update", Event.update { $0.isDeleted = true }.query)
+show("scoped delete", Event.where { $0.id > 1 }.delete().query)
+show("scoped alias", Note.as(Parent.self).all.query)
+show("scoped in", Reminder.where { $0.id.in(Note.select { $0.eventID }) }.query)
+
+// MARK: Groups
+
+let place = Place(name: "a", point: Point(x: 1, y: nil))
+let event = Event(id: 1, place: place, origin: Point(x: 2, y: 3))
+show("group insert", Event.insert { event }.query)
+show("group insert nil", Event.insert { Event(id: 1, place: nil, origin: Point(x: 2, y: 3)) }.query)
+show("group update row", Event.update(event).query)
+show("group select", Event.select { ($0.place, $0.origin) }.query)
+show("group select nested", Event.select { ($0.place.name, $0.place.point.y, $0.origin.x) }.query)
+show("group where", Event.where { $0.place.name.eq("a") }.query)
+show("group assign", Event.update { $0.origin = Point(x: 4, y: nil) }.query)
+show("group assign member", Event.update { $0.origin.x = 5.0 }.query)
+show("group alias", Event.as(Parent.self).all.select { ($0.place.point.x, $0.origin.y) }.query)
+show(
+  "group optional",
+  Reminder.leftJoin(Event.unscoped) { $0.id.eq($1.id) }.select { ($1.place.name, $1.origin.x) }
+    .query)
+show("group row", "\(event)")
+
 // MARK: Expressions
 
 show(
@@ -415,6 +470,13 @@ check("decode missing", decoding(ListCount.self, [.text("a"), .null]) == nil)
 check("decode overflow", decoding(Int8.self, [.integer(300)]) == nil)
 check("decode raw value", decoding(Priority.self, [.integer(2)]) == .medium)
 check("decode unknown raw value", decoding(Priority.self, [.integer(9)]) == nil)
+let eventValues: [Value] = [.integer(1), .integer(0), .integer(1)]
+check(
+  "decode group",
+  decoding(Event.self, eventValues + [.text("a"), .real(1), .null, .real(2), .real(3)]) == event)
+check(
+  "decode null group",
+  decoding(Event.self, eventValues + [.null, .null, .null, .real(2), .real(3)])?.place == nil)
 do {
   var decoder = RowDecoder([.integer(1), .text("a")] + values)
   let (id, title, reminder) = try decoder.decodeColumns((Int, String, Reminder).self)

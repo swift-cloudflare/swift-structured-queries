@@ -882,7 +882,7 @@ extension TableMacro: MemberMacro {
         selectedColumns.append((identifier, columnQueryValueType))
         columnWidths.append(
           columnQueryValueType.map { "\($0.asDesugaredOptionalType())._columnWidth" as ExprSyntax }
-            ?? "\(moduleName)._columnWidth(\\QueryValue.\(identifier))"
+            ?? "\(moduleName)._columnWidth(\(context.typedColumnAccessor(identifier)))"
         )
 
         let defaultValue =

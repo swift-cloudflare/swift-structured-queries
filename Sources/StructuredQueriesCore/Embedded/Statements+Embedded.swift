@@ -187,7 +187,7 @@
     @usableFromInline
     func _merging(_ other: some SelectStatement<(), From, ()>) -> Self {
       var select = self
-      select.clauses = clauses.merging(other._selectClauses)
+      select.clauses = clauses.merging(other.asSelect().clauses)
       return select
     }
   }
@@ -403,7 +403,8 @@
       _ other: some SelectStatement<(), F, ()>,
       on constraint: some QueryExpression<Bool>
     ) -> Select<(), ResultFrom, ResultJoins> {
-      let other = other._selectClauses
+      // Not '_selectClauses', which leaves out the default scope of a 'Where'.
+      let other = other.asSelect().clauses
       let join = _JoinClause(
         operator: `operator`,
         tableReference: other.from,

@@ -40,10 +40,11 @@
       @_transparent set { _set(newValue) }
     }
 
+    // NB: This is optional so that a member, as in '$0.group.column = 1', is not one of this value.
     @_disfavoredOverload
     public subscript<Value: QueryExpression>(
       dynamicMember keyPath: KeyPath<Base.TableColumns, ColumnGroup<Base, Value>>
-    ) -> Value.QueryOutput {
+    ) -> Value.QueryOutput? {
       @available(
         *,
         unavailable,
@@ -52,7 +53,7 @@
           """
       )
       get { fatalError() }
-      @_transparent set { _set(newValue, Value.self) }
+      @_transparent set { _set(newValue, Value?.self) }
     }
 
     @_disfavoredOverload
