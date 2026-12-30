@@ -322,7 +322,7 @@ A few things differ:
     `.and(Reminder.incomplete)`.
 
 On WebAssembly, issues such as an invalid query are printed instead of reported through
-[IssueReporting](https://github.com/pointfreeco/swift-issue-reporting), and only in debug builds.
+[IssueReporting](https://github.com/pointfreeco/swift-issue-reporting).
 
 `Scripts/test-embedded.sh` checks that queries are the same with and without Embedded Swift.
 

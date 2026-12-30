@@ -940,9 +940,10 @@ extension Insert: Statement {
     if hasInvalidWhere {
       reportIssue(
         """
-        Insert statement has invalid update 'where': \(updateFilter.joined(separator: " AND "))
+        Insert statement has invalid update 'where': \
+        \(updateFilter.joined(separator: " AND ").debugDescription)
 
-        \(query)
+        \(query.debugDescription)
         """
       )
     }
