@@ -1,6 +1,6 @@
 extension String {
   package func lowerCamelCased() -> String {
-    var prefix = prefix(while: \.isUppercase)
+    var prefix = prefix { $0.isUppercase }
     if prefix.count > 1 { prefix = prefix.dropLast() }
     return prefix.lowercased() + dropFirst(prefix.count)
   }

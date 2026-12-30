@@ -3165,11 +3165,11 @@ extension SnapshotTests {
           }
 
           public struct AllCasePaths: CasePaths.CasePathReflectable, Swift.Sendable, Swift.Sequence {
-            public subscript(root: Post) -> CasePaths.PartialCaseKeyPath<Post> {
-              if root.is(\.photo) {
+            public static func _case(for root: Post) -> CasePaths.PartialCaseKeyPath<Post> {
+              if case .photo = root {
                 return \.photo
               }
-              if root.is(\.note) {
+              if case .note = root {
                 return \.note
               }
               return \.never
@@ -3190,11 +3190,15 @@ extension SnapshotTests {
                 return v0
               }
             }
-            public func makeIterator() -> Swift.IndexingIterator<[CasePaths.PartialCaseKeyPath<Post>]> {
+            public static var _allCaseKeyPaths: [CasePaths.PartialCaseKeyPath<Post>] {
               var allCasePaths: [CasePaths.PartialCaseKeyPath<Post>] = []
               allCasePaths.append(\.photo)
               allCasePaths.append(\.note)
-              return allCasePaths.makeIterator()
+              return allCasePaths
+            }
+            @available(*, deprecated, message: "Iterate over 'Array(Post.allCasePaths)' instead")
+            public func makeIterator() -> Swift.IndexingIterator<[CasePaths.PartialCaseKeyPath<Post>]> {
+              Self._allCaseKeyPaths.makeIterator()
             }
           }
 
@@ -3308,11 +3312,11 @@ extension SnapshotTests {
           }
 
           public struct AllCasePaths: CasePaths.CasePathReflectable, Swift.Sendable, Swift.Sequence {
-            public subscript(root: Post) -> CasePaths.PartialCaseKeyPath<Post> {
-              if root.is(\.photo) {
+            public static func _case(for root: Post) -> CasePaths.PartialCaseKeyPath<Post> {
+              if case .photo = root {
                 return \.photo
               }
-              if root.is(\.note) {
+              if case .note = root {
                 return \.note
               }
               return \.never
@@ -3333,11 +3337,15 @@ extension SnapshotTests {
                 return v0
               }
             }
-            public func makeIterator() -> Swift.IndexingIterator<[CasePaths.PartialCaseKeyPath<Post>]> {
+            public static var _allCaseKeyPaths: [CasePaths.PartialCaseKeyPath<Post>] {
               var allCasePaths: [CasePaths.PartialCaseKeyPath<Post>] = []
               allCasePaths.append(\.photo)
               allCasePaths.append(\.note)
-              return allCasePaths.makeIterator()
+              return allCasePaths
+            }
+            @available(*, deprecated, message: "Iterate over 'Array(Post.allCasePaths)' instead")
+            public func makeIterator() -> Swift.IndexingIterator<[CasePaths.PartialCaseKeyPath<Post>]> {
+              Self._allCaseKeyPaths.makeIterator()
             }
           }
 
@@ -3450,11 +3458,11 @@ extension SnapshotTests {
           }
 
           public struct AllCasePaths: CasePaths.CasePathReflectable, Swift.Sendable, Swift.Sequence {
-            public subscript(root: Post) -> CasePaths.PartialCaseKeyPath<Post> {
-              if root.is(\.photo) {
+            public static func _case(for root: Post) -> CasePaths.PartialCaseKeyPath<Post> {
+              if case .photo = root {
                 return \.photo
               }
-              if root.is(\.note) {
+              if case .note = root {
                 return \.note
               }
               return \.never
@@ -3475,11 +3483,15 @@ extension SnapshotTests {
                 return v0
               }
             }
-            public func makeIterator() -> Swift.IndexingIterator<[CasePaths.PartialCaseKeyPath<Post>]> {
+            public static var _allCaseKeyPaths: [CasePaths.PartialCaseKeyPath<Post>] {
               var allCasePaths: [CasePaths.PartialCaseKeyPath<Post>] = []
               allCasePaths.append(\.photo)
               allCasePaths.append(\.note)
-              return allCasePaths.makeIterator()
+              return allCasePaths
+            }
+            @available(*, deprecated, message: "Iterate over 'Array(Post.allCasePaths)' instead")
+            public func makeIterator() -> Swift.IndexingIterator<[CasePaths.PartialCaseKeyPath<Post>]> {
+              Self._allCaseKeyPaths.makeIterator()
             }
           }
 
@@ -3619,11 +3631,11 @@ extension SnapshotTests {
           }
 
           public struct AllCasePaths: CasePaths.CasePathReflectable, Swift.Sendable, Swift.Sequence {
-            public subscript(root: Post) -> CasePaths.PartialCaseKeyPath<Post> {
-              if root.is(\.photo) {
+            public static func _case(for root: Post) -> CasePaths.PartialCaseKeyPath<Post> {
+              if case .photo = root {
                 return \.photo
               }
-              if root.is(\.note) {
+              if case .note = root {
                 return \.note
               }
               return \.never
@@ -3644,11 +3656,15 @@ extension SnapshotTests {
                 return v0
               }
             }
-            public func makeIterator() -> Swift.IndexingIterator<[CasePaths.PartialCaseKeyPath<Post>]> {
+            public static var _allCaseKeyPaths: [CasePaths.PartialCaseKeyPath<Post>] {
               var allCasePaths: [CasePaths.PartialCaseKeyPath<Post>] = []
               allCasePaths.append(\.photo)
               allCasePaths.append(\.note)
-              return allCasePaths.makeIterator()
+              return allCasePaths
+            }
+            @available(*, deprecated, message: "Iterate over 'Array(Post.allCasePaths)' instead")
+            public func makeIterator() -> Swift.IndexingIterator<[CasePaths.PartialCaseKeyPath<Post>]> {
+              Self._allCaseKeyPaths.makeIterator()
             }
           }
 
@@ -3747,8 +3763,8 @@ extension SnapshotTests {
           }
 
           public struct AllCasePaths: CasePaths.CasePathReflectable, Swift.Sendable, Swift.Sequence {
-            public subscript(root: Post) -> CasePaths.PartialCaseKeyPath<Post> {
-              if root.is(\.note) {
+            public static func _case(for root: Post) -> CasePaths.PartialCaseKeyPath<Post> {
+              if case .note = root {
                 return \.note
               }
               return \.never
@@ -3761,10 +3777,14 @@ extension SnapshotTests {
                 return v0
               }
             }
-            public func makeIterator() -> Swift.IndexingIterator<[CasePaths.PartialCaseKeyPath<Post>]> {
+            public static var _allCaseKeyPaths: [CasePaths.PartialCaseKeyPath<Post>] {
               var allCasePaths: [CasePaths.PartialCaseKeyPath<Post>] = []
               allCasePaths.append(\.note)
-              return allCasePaths.makeIterator()
+              return allCasePaths
+            }
+            @available(*, deprecated, message: "Iterate over 'Array(Post.allCasePaths)' instead")
+            public func makeIterator() -> Swift.IndexingIterator<[CasePaths.PartialCaseKeyPath<Post>]> {
+              Self._allCaseKeyPaths.makeIterator()
             }
           }
 
@@ -3860,8 +3880,8 @@ extension SnapshotTests {
           }
 
           public struct AllCasePaths: CasePaths.CasePathReflectable, Swift.Sendable, Swift.Sequence {
-            public subscript(root: Post) -> CasePaths.PartialCaseKeyPath<Post> {
-              if root.is(\.timestamp) {
+            public static func _case(for root: Post) -> CasePaths.PartialCaseKeyPath<Post> {
+              if case .timestamp = root {
                 return \.timestamp
               }
               return \.never
@@ -3874,10 +3894,14 @@ extension SnapshotTests {
                 return v0
               }
             }
-            public func makeIterator() -> Swift.IndexingIterator<[CasePaths.PartialCaseKeyPath<Post>]> {
+            public static var _allCaseKeyPaths: [CasePaths.PartialCaseKeyPath<Post>] {
               var allCasePaths: [CasePaths.PartialCaseKeyPath<Post>] = []
               allCasePaths.append(\.timestamp)
-              return allCasePaths.makeIterator()
+              return allCasePaths
+            }
+            @available(*, deprecated, message: "Iterate over 'Array(Post.allCasePaths)' instead")
+            public func makeIterator() -> Swift.IndexingIterator<[CasePaths.PartialCaseKeyPath<Post>]> {
+              Self._allCaseKeyPaths.makeIterator()
             }
           }
 

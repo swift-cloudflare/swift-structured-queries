@@ -1,4 +1,6 @@
-import IssueReporting
+#if canImport(IssueReporting)
+  import IssueReporting
+#endif
 
 extension Table {
   /// Columns referencing the value that would have been inserted in an
@@ -61,7 +63,7 @@ extension Table {
     where updateFilter: (TableColumns, Excluded) -> [QueryFragment] = { _, _ in [] }
   ) -> InsertOf<Self> {
     _insert(
-      columnNames: TableColumns.writableColumns.map(\.name),
+      columnNames: TableColumns.writableColumns.map { $0.name },
       values: .values(values().rows),
       onConflict: { _ -> ()? in nil },
       where: { _ in return [] },
@@ -133,30 +135,264 @@ extension Table {
     )
   }
 
-  /// An insert statement for one or more table rows.
-  ///
-  /// - Parameters:
-  ///   - columns: Columns to insert.
-  ///   - values: A builder of row values for the given columns.
-  ///   - conflictTargets: Indexed columns to target for conflict resolution.
-  ///   - targetFilter: A filter to apply to conflict target columns.
-  ///   - updates: Updates to perform in an upsert clause should the insert conflict with an
-  ///     existing row.
-  ///   - updateFilter: A filter to apply to the update clause.
-  /// - Returns: An insert statement.
-  public static func insert<T1: _TableColumnExpression, each T2: _TableColumnExpression>(
-    _ columns: (TableColumns) -> TableColumns = { $0 },
-    @InsertValuesBuilder<Self> values: () -> ValuesRows<Self>,
-    onConflict conflictTargets: (TableColumns) -> (T1, repeat each T2),
-    @QueryFragmentBuilder<Bool>
-    where targetFilter: (TableColumns) -> [QueryFragment] = { _ in [] },
-    doUpdate updates: (inout Updates<Self>, Excluded) -> Void = { _, _ in },
-    @QueryFragmentBuilder<Bool>
-    where updateFilter: (TableColumns, Excluded) -> [QueryFragment] = { _, _ in [] }
-  ) -> InsertOf<Self> {
-    withoutActuallyEscaping(updates) { updates in
+  #if !hasFeature(Embedded)
+    /// An insert statement for one or more table rows.
+    ///
+    /// - Parameters:
+    ///   - columns: Columns to insert.
+    ///   - values: A builder of row values for the given columns.
+    ///   - conflictTargets: Indexed columns to target for conflict resolution.
+    ///   - targetFilter: A filter to apply to conflict target columns.
+    ///   - updates: Updates to perform in an upsert clause should the insert conflict with an
+    ///     existing row.
+    ///   - updateFilter: A filter to apply to the update clause.
+    /// - Returns: An insert statement.
+    public static func insert<T1: _TableColumnExpression, each T2: _TableColumnExpression>(
+      _ columns: (TableColumns) -> TableColumns = { $0 },
+      @InsertValuesBuilder<Self> values: () -> ValuesRows<Self>,
+      onConflict conflictTargets: (TableColumns) -> (T1, repeat each T2),
+      @QueryFragmentBuilder<Bool>
+      where targetFilter: (TableColumns) -> [QueryFragment] = { _ in [] },
+      doUpdate updates: (inout Updates<Self>, Excluded) -> Void = { _, _ in },
+      @QueryFragmentBuilder<Bool>
+      where updateFilter: (TableColumns, Excluded) -> [QueryFragment] = { _, _ in [] }
+    ) -> InsertOf<Self> {
+      withoutActuallyEscaping(updates) { updates in
+        _insert(
+          columnNames: TableColumns.writableColumns.map { $0.name },
+          values: .values(values().rows),
+          onConflict: conflictTargets,
+          where: targetFilter,
+          doUpdate: updates,
+          where: updateFilter
+        )
+      }
+    }
+
+    /// An insert statement for one or more table rows.
+    ///
+    /// - Parameters:
+    ///   - columns: Columns to insert.
+    ///   - values: A builder of row values for the given columns.
+    ///   - conflictTargets: Indexed columns to target for conflict resolution.
+    ///   - targetFilter: A filter to apply to conflict target columns.
+    ///   - updates: Updates to perform in an upsert clause should the insert conflict with an
+    ///     existing row.
+    ///   - updateFilter: A filter to apply to the update clause.
+    /// - Returns: An insert statement.
+    public static func insert<T1: _TableColumnExpression, each T2: _TableColumnExpression>(
+      _ columns: (TableColumns) -> TableColumns = { $0 },
+      @InsertValuesBuilder<Self> values: () -> ValuesRows<Self>,
+      onConflict conflictTargets: (TableColumns) -> (T1, repeat each T2),
+      @QueryFragmentBuilder<Bool>
+      where targetFilter: (TableColumns) -> [QueryFragment] = { _ in [] },
+      doUpdate updates: (inout Updates<Self>) -> Void,
+      @QueryFragmentBuilder<Bool>
+      where updateFilter: (TableColumns) -> [QueryFragment] = { _ in [] }
+    ) -> InsertOf<Self> {
+      insert(
+        columns,
+        values: values,
+        onConflict: conflictTargets,
+        where: targetFilter,
+        doUpdate: { row, _ in updates(&row) },
+        where: { row, _ in return updateFilter(row) }
+      )
+    }
+
+    /// An insert statement for one or more table rows.
+    ///
+    /// This function can be used to create an insert statement for a specified set of columns.
+    ///
+    /// ```swift
+    /// Tag.insert {
+    ///   $0.title
+    /// } values: {
+    ///   "car"
+    /// }
+    /// // INSERT INTO "tags" ("title")
+    /// // VALUES ('car')
+    /// ```
+    ///
+    /// It can also be used to insert multiple rows in a single statement.
+    ///
+    /// ```swift
+    /// let tags = ["car", "kids", "someday", "optional"]
+    /// Tag.insert {
+    ///   $0.title
+    /// } values: {
+    ///   tags
+    /// }
+    /// let tags = ["car", "kids", "someday", "optional"]
+    /// Tag.insert { tags }
+    /// // INSERT INTO "tags" ("title")
+    /// // VALUES ('car'), ('kids'), ('someday'), ('optional')
+    /// ```
+    ///
+    /// The `values` trailing closure is a result builder that will insert any number of expressions,
+    /// one after the other, and supports basic control flow statements.
+    ///
+    /// ```swift
+    /// Tag.insert {
+    ///   $0.title
+    /// } values: {
+    ///   if vehicleOwner {
+    ///     "car"
+    ///   }
+    ///   "kids"
+    ///   "someday"
+    ///   "optional"
+    /// }
+    /// // INSERT INTO "tags" ("title")
+    /// // VALUES ('car'), ('kids'), ('someday'), ('optional')
+    /// ```
+    ///
+    /// - Parameters:
+    ///   - columns: Columns to insert.
+    ///   - values: A builder of row values for the given columns.
+    ///   - updates: Updates to perform in an upsert clause should the insert conflict with an
+    ///     existing row.
+    ///   - updateFilter: A filter to apply to the update clause.
+    /// - Returns: An insert statement.
+    public static func insert<V1: _TableColumnExpression, each V2: _TableColumnExpression>(
+      _ columns: (TableColumns) -> (V1, repeat each V2),
+      @InsertValuesBuilder<(V1.Value, repeat (each V2).Value)>
+      values: () -> ValuesRows<(V1.Value, repeat (each V2).Value)>,
+      onConflictDoUpdate updates: ((inout Updates<Self>, Excluded) -> Void)?,
+      @QueryFragmentBuilder<Bool>
+      where updateFilter: (TableColumns, Excluded) -> [QueryFragment] = { _, _ in [] }
+    ) -> InsertOf<Self> {
       _insert(
-        columnNames: TableColumns.writableColumns.map(\.name),
+        columns,
+        values: values,
+        onConflict: { _ -> ()? in nil },
+        where: { _ in return [] },
+        doUpdate: updates,
+        where: updateFilter
+      )
+    }
+
+    /// An insert statement for one or more table rows.
+    ///
+    /// - Parameters:
+    ///   - columns: Columns to insert.
+    ///   - values: A builder of row values for the given columns.
+    ///   - updates: Updates to perform in an upsert clause should the insert conflict with an
+    ///     existing row.
+    ///   - updateFilter: A filter to apply to the update clause.
+    /// - Returns: An insert statement.
+    public static func insert<V1: _TableColumnExpression, each V2: _TableColumnExpression>(
+      _ columns: (TableColumns) -> (V1, repeat each V2),
+      @InsertValuesBuilder<(V1.Value, repeat (each V2).Value)>
+      values: () -> ValuesRows<(V1.Value, repeat (each V2).Value)>,
+      onConflictDoUpdate updates: ((inout Updates<Self>) -> Void)? = nil,
+      @QueryFragmentBuilder<Bool>
+      where updateFilter: (TableColumns) -> [QueryFragment] = { _ in [] }
+    ) -> InsertOf<Self> {
+      insert(
+        columns,
+        values: values,
+        onConflictDoUpdate: updates.map { updates in { row, _ in updates(&row) } },
+        where: { columns, _ in return updateFilter(columns) }
+      )
+    }
+
+    /// An insert statement for one or more table rows.
+    ///
+    /// - Parameters:
+    ///   - columns: Columns to insert.
+    ///   - values: A builder of row values for the given columns.
+    ///   - conflictTargets: Indexed columns to target for conflict resolution.
+    ///   - targetFilter: A filter to apply to conflict target columns.
+    ///   - updates: Updates to perform in an upsert clause should the insert conflict with an
+    ///     existing row.
+    ///   - updateFilter: A filter to apply to the update clause.
+    /// - Returns: An insert statement.
+    public static func insert<
+      V1: _TableColumnExpression,
+      each V2: _TableColumnExpression,
+      T1: _TableColumnExpression,
+      each T2: _TableColumnExpression
+    >(
+      _ columns: (TableColumns) -> (V1, repeat each V2),
+      @InsertValuesBuilder<(V1.Value, repeat (each V2).Value)>
+      values: () -> ValuesRows<(V1.Value, repeat (each V2).Value)>,
+      onConflict conflictTargets: (TableColumns) -> (T1, repeat each T2),
+      @QueryFragmentBuilder<Bool>
+      where targetFilter: (TableColumns) -> [QueryFragment] = { _ in [] },
+      doUpdate updates: (inout Updates<Self>, Excluded) -> Void = { _, _ in },
+      @QueryFragmentBuilder<Bool>
+      where updateFilter: (TableColumns, Excluded) -> [QueryFragment] = { _, _ in [] }
+    ) -> InsertOf<Self> {
+      withoutActuallyEscaping(updates) { updates in
+        _insert(
+          columns,
+          values: values,
+          onConflict: conflictTargets,
+          where: targetFilter,
+          doUpdate: updates,
+          where: updateFilter
+        )
+      }
+    }
+
+    /// An insert statement for one or more table rows.
+    ///
+    /// - Parameters:
+    ///   - columns: Columns to insert.
+    ///   - values: A builder of row values for the given columns.
+    ///   - conflictTargets: Indexed columns to target for conflict resolution.
+    ///   - targetFilter: A filter to apply to conflict target columns.
+    ///   - updates: Updates to perform in an upsert clause should the insert conflict with an
+    ///     existing row.
+    ///   - updateFilter: A filter to apply to the update clause.
+    /// - Returns: An insert statement.
+    public static func insert<
+      V1: _TableColumnExpression,
+      each V2: _TableColumnExpression,
+      T1: _TableColumnExpression,
+      each T2: _TableColumnExpression
+    >(
+      _ columns: (TableColumns) -> (V1, repeat each V2),
+      @InsertValuesBuilder<(V1.Value, repeat (each V2).Value)>
+      values: () -> ValuesRows<(V1.Value, repeat (each V2).Value)>,
+      onConflict conflictTargets: (TableColumns) -> (T1, repeat each T2),
+      @QueryFragmentBuilder<Bool>
+      where targetFilter: (TableColumns) -> [QueryFragment] = { _ in [] },
+      doUpdate updates: (inout Updates<Self>) -> Void,
+      @QueryFragmentBuilder<Bool>
+      where updateFilter: (TableColumns) -> [QueryFragment] = { _ in [] }
+    ) -> InsertOf<Self> {
+      insert(
+        columns,
+        values: values,
+        onConflict: conflictTargets,
+        where: targetFilter,
+        doUpdate: { row, _ in updates(&row) },
+        where: { row, _ in return updateFilter(row) }
+      )
+    }
+
+    private static func _insert<
+      each Value: _TableColumnExpression,
+      each ConflictTarget: _TableColumnExpression
+    >(
+      _ columns: (TableColumns) -> (repeat each Value),
+      @InsertValuesBuilder<(repeat (each Value).Value)>
+      values: () -> ValuesRows<(repeat (each Value).Value)>,
+      onConflict conflictTargets: (TableColumns) -> (repeat each ConflictTarget)?,
+      @QueryFragmentBuilder<Bool>
+      where targetFilter: (TableColumns) -> [QueryFragment] = { _ in [] },
+      doUpdate updates: ((inout Updates<Self>, Excluded) -> Void)?,
+      @QueryFragmentBuilder<Bool>
+      where updateFilter: (TableColumns, Excluded) -> [QueryFragment] = { _, _ in [] }
+    ) -> InsertOf<Self> {
+      var columnNames: [String] = []
+      for column in repeat each columns(Self.columns) {
+        columnNames.append(contentsOf: column._names)
+      }
+      return _insert(
+        columnNames: columnNames,
         values: .values(values().rows),
         onConflict: conflictTargets,
         where: targetFilter,
@@ -164,480 +400,248 @@ extension Table {
         where: updateFilter
       )
     }
-  }
 
-  /// An insert statement for one or more table rows.
-  ///
-  /// - Parameters:
-  ///   - columns: Columns to insert.
-  ///   - values: A builder of row values for the given columns.
-  ///   - conflictTargets: Indexed columns to target for conflict resolution.
-  ///   - targetFilter: A filter to apply to conflict target columns.
-  ///   - updates: Updates to perform in an upsert clause should the insert conflict with an
-  ///     existing row.
-  ///   - updateFilter: A filter to apply to the update clause.
-  /// - Returns: An insert statement.
-  public static func insert<T1: _TableColumnExpression, each T2: _TableColumnExpression>(
-    _ columns: (TableColumns) -> TableColumns = { $0 },
-    @InsertValuesBuilder<Self> values: () -> ValuesRows<Self>,
-    onConflict conflictTargets: (TableColumns) -> (T1, repeat each T2),
-    @QueryFragmentBuilder<Bool>
-    where targetFilter: (TableColumns) -> [QueryFragment] = { _ in [] },
-    doUpdate updates: (inout Updates<Self>) -> Void,
-    @QueryFragmentBuilder<Bool>
-    where updateFilter: (TableColumns) -> [QueryFragment] = { _ in [] }
-  ) -> InsertOf<Self> {
-    insert(
-      columns,
-      values: values,
-      onConflict: conflictTargets,
-      where: targetFilter,
-      doUpdate: { row, _ in updates(&row) },
-      where: { row, _ in return updateFilter(row) }
-    )
-  }
-
-  /// An insert statement for one or more table rows.
-  ///
-  /// This function can be used to create an insert statement for a specified set of columns.
-  ///
-  /// ```swift
-  /// Tag.insert {
-  ///   $0.title
-  /// } values: {
-  ///   "car"
-  /// }
-  /// // INSERT INTO "tags" ("title")
-  /// // VALUES ('car')
-  /// ```
-  ///
-  /// It can also be used to insert multiple rows in a single statement.
-  ///
-  /// ```swift
-  /// let tags = ["car", "kids", "someday", "optional"]
-  /// Tag.insert {
-  ///   $0.title
-  /// } values: {
-  ///   tags
-  /// }
-  /// let tags = ["car", "kids", "someday", "optional"]
-  /// Tag.insert { tags }
-  /// // INSERT INTO "tags" ("title")
-  /// // VALUES ('car'), ('kids'), ('someday'), ('optional')
-  /// ```
-  ///
-  /// The `values` trailing closure is a result builder that will insert any number of expressions,
-  /// one after the other, and supports basic control flow statements.
-  ///
-  /// ```swift
-  /// Tag.insert {
-  ///   $0.title
-  /// } values: {
-  ///   if vehicleOwner {
-  ///     "car"
-  ///   }
-  ///   "kids"
-  ///   "someday"
-  ///   "optional"
-  /// }
-  /// // INSERT INTO "tags" ("title")
-  /// // VALUES ('car'), ('kids'), ('someday'), ('optional')
-  /// ```
-  ///
-  /// - Parameters:
-  ///   - columns: Columns to insert.
-  ///   - values: A builder of row values for the given columns.
-  ///   - updates: Updates to perform in an upsert clause should the insert conflict with an
-  ///     existing row.
-  ///   - updateFilter: A filter to apply to the update clause.
-  /// - Returns: An insert statement.
-  public static func insert<V1: _TableColumnExpression, each V2: _TableColumnExpression>(
-    _ columns: (TableColumns) -> (V1, repeat each V2),
-    @InsertValuesBuilder<(V1.Value, repeat (each V2).Value)>
-    values: () -> ValuesRows<(V1.Value, repeat (each V2).Value)>,
-    onConflictDoUpdate updates: ((inout Updates<Self>, Excluded) -> Void)?,
-    @QueryFragmentBuilder<Bool>
-    where updateFilter: (TableColumns, Excluded) -> [QueryFragment] = { _, _ in [] }
-  ) -> InsertOf<Self> {
-    _insert(
-      columns,
-      values: values,
-      onConflict: { _ -> ()? in nil },
-      where: { _ in return [] },
-      doUpdate: updates,
-      where: updateFilter
-    )
-  }
-
-  /// An insert statement for one or more table rows.
-  ///
-  /// - Parameters:
-  ///   - columns: Columns to insert.
-  ///   - values: A builder of row values for the given columns.
-  ///   - updates: Updates to perform in an upsert clause should the insert conflict with an
-  ///     existing row.
-  ///   - updateFilter: A filter to apply to the update clause.
-  /// - Returns: An insert statement.
-  public static func insert<V1: _TableColumnExpression, each V2: _TableColumnExpression>(
-    _ columns: (TableColumns) -> (V1, repeat each V2),
-    @InsertValuesBuilder<(V1.Value, repeat (each V2).Value)>
-    values: () -> ValuesRows<(V1.Value, repeat (each V2).Value)>,
-    onConflictDoUpdate updates: ((inout Updates<Self>) -> Void)? = nil,
-    @QueryFragmentBuilder<Bool>
-    where updateFilter: (TableColumns) -> [QueryFragment] = { _ in [] }
-  ) -> InsertOf<Self> {
-    insert(
-      columns,
-      values: values,
-      onConflictDoUpdate: updates.map { updates in { row, _ in updates(&row) } },
-      where: { columns, _ in return updateFilter(columns) }
-    )
-  }
-
-  /// An insert statement for one or more table rows.
-  ///
-  /// - Parameters:
-  ///   - columns: Columns to insert.
-  ///   - values: A builder of row values for the given columns.
-  ///   - conflictTargets: Indexed columns to target for conflict resolution.
-  ///   - targetFilter: A filter to apply to conflict target columns.
-  ///   - updates: Updates to perform in an upsert clause should the insert conflict with an
-  ///     existing row.
-  ///   - updateFilter: A filter to apply to the update clause.
-  /// - Returns: An insert statement.
-  public static func insert<
-    V1: _TableColumnExpression,
-    each V2: _TableColumnExpression,
-    T1: _TableColumnExpression,
-    each T2: _TableColumnExpression
-  >(
-    _ columns: (TableColumns) -> (V1, repeat each V2),
-    @InsertValuesBuilder<(V1.Value, repeat (each V2).Value)>
-    values: () -> ValuesRows<(V1.Value, repeat (each V2).Value)>,
-    onConflict conflictTargets: (TableColumns) -> (T1, repeat each T2),
-    @QueryFragmentBuilder<Bool>
-    where targetFilter: (TableColumns) -> [QueryFragment] = { _ in [] },
-    doUpdate updates: (inout Updates<Self>, Excluded) -> Void = { _, _ in },
-    @QueryFragmentBuilder<Bool>
-    where updateFilter: (TableColumns, Excluded) -> [QueryFragment] = { _, _ in [] }
-  ) -> InsertOf<Self> {
-    withoutActuallyEscaping(updates) { updates in
+    /// An insert statement for a table selection.
+    ///
+    /// This function can be used to create an insert statement for the results of a ``Select``
+    /// statement.
+    ///
+    /// - Parameters:
+    ///   - columns: Columns values to be inserted.
+    ///   - selection: A statement that selects the values to be inserted.
+    ///   - updates: Updates to perform in an upsert clause should the insert conflict with an
+    ///     existing row.
+    ///   - updateFilter: A filter to apply to the update clause.
+    /// - Returns: An insert statement.
+    public static func insert<
+      V1: _TableColumnExpression,
+      each V2: _TableColumnExpression
+    >(
+      _ columns: (TableColumns) -> (V1, repeat each V2),
+      select selection: () -> some PartialSelectStatement<(V1.Value, repeat (each V2).Value)>,
+      onConflictDoUpdate updates: ((inout Updates<Self>, Excluded) -> Void)? = nil,
+      @QueryFragmentBuilder<Bool>
+      where updateFilter: (TableColumns, Excluded) -> [QueryFragment] = { _, _ in [] }
+    ) -> InsertOf<Self> {
       _insert(
         columns,
-        values: values,
-        onConflict: conflictTargets,
-        where: targetFilter,
+        select: selection,
+        onConflict: { _ -> ()? in nil },
+        where: { _ in return [] },
         doUpdate: updates,
         where: updateFilter
       )
     }
-  }
 
-  /// An insert statement for one or more table rows.
-  ///
-  /// - Parameters:
-  ///   - columns: Columns to insert.
-  ///   - values: A builder of row values for the given columns.
-  ///   - conflictTargets: Indexed columns to target for conflict resolution.
-  ///   - targetFilter: A filter to apply to conflict target columns.
-  ///   - updates: Updates to perform in an upsert clause should the insert conflict with an
-  ///     existing row.
-  ///   - updateFilter: A filter to apply to the update clause.
-  /// - Returns: An insert statement.
-  public static func insert<
-    V1: _TableColumnExpression,
-    each V2: _TableColumnExpression,
-    T1: _TableColumnExpression,
-    each T2: _TableColumnExpression
-  >(
-    _ columns: (TableColumns) -> (V1, repeat each V2),
-    @InsertValuesBuilder<(V1.Value, repeat (each V2).Value)>
-    values: () -> ValuesRows<(V1.Value, repeat (each V2).Value)>,
-    onConflict conflictTargets: (TableColumns) -> (T1, repeat each T2),
-    @QueryFragmentBuilder<Bool>
-    where targetFilter: (TableColumns) -> [QueryFragment] = { _ in [] },
-    doUpdate updates: (inout Updates<Self>) -> Void,
-    @QueryFragmentBuilder<Bool>
-    where updateFilter: (TableColumns) -> [QueryFragment] = { _ in [] }
-  ) -> InsertOf<Self> {
-    insert(
-      columns,
-      values: values,
-      onConflict: conflictTargets,
-      where: targetFilter,
-      doUpdate: { row, _ in updates(&row) },
-      where: { row, _ in return updateFilter(row) }
-    )
-  }
-
-  private static func _insert<
-    each Value: _TableColumnExpression,
-    each ConflictTarget: _TableColumnExpression
-  >(
-    _ columns: (TableColumns) -> (repeat each Value),
-    @InsertValuesBuilder<(repeat (each Value).Value)>
-    values: () -> ValuesRows<(repeat (each Value).Value)>,
-    onConflict conflictTargets: (TableColumns) -> (repeat each ConflictTarget)?,
-    @QueryFragmentBuilder<Bool>
-    where targetFilter: (TableColumns) -> [QueryFragment] = { _ in [] },
-    doUpdate updates: ((inout Updates<Self>, Excluded) -> Void)?,
-    @QueryFragmentBuilder<Bool>
-    where updateFilter: (TableColumns, Excluded) -> [QueryFragment] = { _, _ in [] }
-  ) -> InsertOf<Self> {
-    var columnNames: [String] = []
-    for column in repeat each columns(Self.columns) {
-      columnNames.append(contentsOf: column._names)
-    }
-    return _insert(
-      columnNames: columnNames,
-      values: .values(values().rows),
-      onConflict: conflictTargets,
-      where: targetFilter,
-      doUpdate: updates,
-      where: updateFilter
-    )
-  }
-
-  /// An insert statement for a table selection.
-  ///
-  /// This function can be used to create an insert statement for the results of a ``Select``
-  /// statement.
-  ///
-  /// - Parameters:
-  ///   - columns: Columns values to be inserted.
-  ///   - selection: A statement that selects the values to be inserted.
-  ///   - updates: Updates to perform in an upsert clause should the insert conflict with an
-  ///     existing row.
-  ///   - updateFilter: A filter to apply to the update clause.
-  /// - Returns: An insert statement.
-  public static func insert<
-    V1: _TableColumnExpression,
-    each V2: _TableColumnExpression
-  >(
-    _ columns: (TableColumns) -> (V1, repeat each V2),
-    select selection: () -> some PartialSelectStatement<(V1.Value, repeat (each V2).Value)>,
-    onConflictDoUpdate updates: ((inout Updates<Self>, Excluded) -> Void)? = nil,
-    @QueryFragmentBuilder<Bool>
-    where updateFilter: (TableColumns, Excluded) -> [QueryFragment] = { _, _ in [] }
-  ) -> InsertOf<Self> {
-    _insert(
-      columns,
-      select: selection,
-      onConflict: { _ -> ()? in nil },
-      where: { _ in return [] },
-      doUpdate: updates,
-      where: updateFilter
-    )
-  }
-
-  // NB: This overload is required due to a parameter pack bug.
-  public static func insert<V1: _TableColumnExpression>(
-    _ columns: (TableColumns) -> V1,
-    select selection: () -> some PartialSelectStatement<V1.Value>,
-    onConflictDoUpdate updates: ((inout Updates<Self>, Excluded) -> Void)? = nil,
-    @QueryFragmentBuilder<Bool>
-    where updateFilter: (TableColumns, Excluded) -> [QueryFragment] = { _, _ in [] }
-  ) -> InsertOf<Self> {
-    _insert(
-      columns,
-      select: selection,
-      onConflict: { _ -> ()? in nil },
-      where: { _ in return [] },
-      doUpdate: updates,
-      where: updateFilter
-    )
-  }
-
-  /// An insert statement for a table selection.
-  ///
-  /// This function can be used to create an insert statement for the results of a ``Select``
-  /// statement.
-  ///
-  /// - Parameters:
-  ///   - columns: Columns values to be inserted.
-  ///   - selection: A statement that selects the values to be inserted.
-  ///   - updates: Updates to perform in an upsert clause should the insert conflict with an
-  ///     existing row.
-  ///   - updateFilter: A filter to apply to the update clause.
-  /// - Returns: An insert statement.
-  public static func insert<
-    V1: _TableColumnExpression,
-    each V2: _TableColumnExpression
-  >(
-    _ columns: (TableColumns) -> (V1, repeat each V2),
-    select selection: () -> some PartialSelectStatement<(V1.Value, repeat (each V2).Value)>,
-    onConflictDoUpdate updates: ((inout Updates<Self>) -> Void)?,
-    @QueryFragmentBuilder<Bool>
-    where updateFilter: (TableColumns) -> [QueryFragment] = { _ in [] }
-  ) -> InsertOf<Self> {
-    insert(
-      columns,
-      select: selection,
-      onConflictDoUpdate: updates.map { updates in { row, _ in updates(&row) } },
-      where: { columns, _ in return updateFilter(columns) }
-    )
-  }
-
-  /// An insert statement for a table selection.
-  ///
-  /// This function can be used to create an insert statement for the results of a ``Select``
-  /// statement.
-  ///
-  /// - Parameters:
-  ///   - columns: Columns values to be inserted.
-  ///   - selection: A statement that selects the values to be inserted.
-  ///   - conflictTargets: Indexed columns to target for conflict resolution.
-  ///   - targetFilter: A filter to apply to conflict target columns.
-  ///   - updates: Updates to perform in an upsert clause should the insert conflict with an
-  ///     existing row.
-  ///   - updateFilter: A filter to apply to the update clause.
-  /// - Returns: An insert statement.
-  public static func insert<
-    V1: _TableColumnExpression,
-    each V2: _TableColumnExpression,
-    T1: _TableColumnExpression,
-    each T2: _TableColumnExpression
-  >(
-    _ columns: (TableColumns) -> (V1, repeat each V2),
-    select selection: () -> some PartialSelectStatement<(V1.Value, repeat (each V2).Value)>,
-    onConflict conflictTargets: (TableColumns) -> (T1, repeat each T2),
-    @QueryFragmentBuilder<Bool>
-    where targetFilter: (TableColumns) -> [QueryFragment] = { _ in [] },
-    doUpdate updates: (inout Updates<Self>, Excluded) -> Void = { _, _ in },
-    @QueryFragmentBuilder<Bool>
-    where updateFilter: (TableColumns, Excluded) -> [QueryFragment] = { _, _ in [] }
-  ) -> InsertOf<Self> {
-    withoutActuallyEscaping(updates) { updates in
+    // NB: This overload is required due to a parameter pack bug.
+    public static func insert<V1: _TableColumnExpression>(
+      _ columns: (TableColumns) -> V1,
+      select selection: () -> some PartialSelectStatement<V1.Value>,
+      onConflictDoUpdate updates: ((inout Updates<Self>, Excluded) -> Void)? = nil,
+      @QueryFragmentBuilder<Bool>
+      where updateFilter: (TableColumns, Excluded) -> [QueryFragment] = { _, _ in [] }
+    ) -> InsertOf<Self> {
       _insert(
+        columns,
+        select: selection,
+        onConflict: { _ -> ()? in nil },
+        where: { _ in return [] },
+        doUpdate: updates,
+        where: updateFilter
+      )
+    }
+
+    /// An insert statement for a table selection.
+    ///
+    /// This function can be used to create an insert statement for the results of a ``Select``
+    /// statement.
+    ///
+    /// - Parameters:
+    ///   - columns: Columns values to be inserted.
+    ///   - selection: A statement that selects the values to be inserted.
+    ///   - updates: Updates to perform in an upsert clause should the insert conflict with an
+    ///     existing row.
+    ///   - updateFilter: A filter to apply to the update clause.
+    /// - Returns: An insert statement.
+    public static func insert<
+      V1: _TableColumnExpression,
+      each V2: _TableColumnExpression
+    >(
+      _ columns: (TableColumns) -> (V1, repeat each V2),
+      select selection: () -> some PartialSelectStatement<(V1.Value, repeat (each V2).Value)>,
+      onConflictDoUpdate updates: ((inout Updates<Self>) -> Void)?,
+      @QueryFragmentBuilder<Bool>
+      where updateFilter: (TableColumns) -> [QueryFragment] = { _ in [] }
+    ) -> InsertOf<Self> {
+      insert(
+        columns,
+        select: selection,
+        onConflictDoUpdate: updates.map { updates in { row, _ in updates(&row) } },
+        where: { columns, _ in return updateFilter(columns) }
+      )
+    }
+
+    /// An insert statement for a table selection.
+    ///
+    /// This function can be used to create an insert statement for the results of a ``Select``
+    /// statement.
+    ///
+    /// - Parameters:
+    ///   - columns: Columns values to be inserted.
+    ///   - selection: A statement that selects the values to be inserted.
+    ///   - conflictTargets: Indexed columns to target for conflict resolution.
+    ///   - targetFilter: A filter to apply to conflict target columns.
+    ///   - updates: Updates to perform in an upsert clause should the insert conflict with an
+    ///     existing row.
+    ///   - updateFilter: A filter to apply to the update clause.
+    /// - Returns: An insert statement.
+    public static func insert<
+      V1: _TableColumnExpression,
+      each V2: _TableColumnExpression,
+      T1: _TableColumnExpression,
+      each T2: _TableColumnExpression
+    >(
+      _ columns: (TableColumns) -> (V1, repeat each V2),
+      select selection: () -> some PartialSelectStatement<(V1.Value, repeat (each V2).Value)>,
+      onConflict conflictTargets: (TableColumns) -> (T1, repeat each T2),
+      @QueryFragmentBuilder<Bool>
+      where targetFilter: (TableColumns) -> [QueryFragment] = { _ in [] },
+      doUpdate updates: (inout Updates<Self>, Excluded) -> Void = { _, _ in },
+      @QueryFragmentBuilder<Bool>
+      where updateFilter: (TableColumns, Excluded) -> [QueryFragment] = { _, _ in [] }
+    ) -> InsertOf<Self> {
+      withoutActuallyEscaping(updates) { updates in
+        _insert(
+          columns,
+          select: selection,
+          onConflict: conflictTargets,
+          where: targetFilter,
+          doUpdate: updates,
+          where: updateFilter
+        )
+      }
+    }
+
+    // NB: This overload is required due to a parameter pack bug.
+    public static func insert<
+      V1: _TableColumnExpression,
+      T1: _TableColumnExpression,
+      each T2: _TableColumnExpression
+    >(
+      _ columns: (TableColumns) -> V1,
+      select selection: () -> some PartialSelectStatement<V1.Value>,
+      onConflict conflictTargets: (TableColumns) -> (T1, repeat each T2),
+      @QueryFragmentBuilder<Bool>
+      where targetFilter: (TableColumns) -> [QueryFragment] = { _ in [] },
+      doUpdate updates: (inout Updates<Self>, Excluded) -> Void = { _, _ in },
+      @QueryFragmentBuilder<Bool>
+      where updateFilter: (TableColumns, Excluded) -> [QueryFragment] = { _, _ in [] }
+    ) -> InsertOf<Self> {
+      withoutActuallyEscaping(updates) { updates in
+        _insert(
+          columns,
+          select: selection,
+          onConflict: conflictTargets,
+          where: targetFilter,
+          doUpdate: updates,
+          where: updateFilter
+        )
+      }
+    }
+
+    /// An insert statement for a table selection.
+    ///
+    /// This function can be used to create an insert statement for the results of a ``Select``
+    /// statement.
+    ///
+    /// - Parameters:
+    ///   - columns: Columns values to be inserted.
+    ///   - selection: A statement that selects the values to be inserted.
+    ///   - conflictTargets: Indexed columns to target for conflict resolution.
+    ///   - targetFilter: A filter to apply to conflict target columns.
+    ///   - updates: Updates to perform in an upsert clause should the insert conflict with an
+    ///     existing row.
+    ///   - updateFilter: A filter to apply to the update clause.
+    /// - Returns: An insert statement.
+    public static func insert<
+      V1: _TableColumnExpression,
+      each V2: _TableColumnExpression,
+      T1: _TableColumnExpression,
+      each T2: _TableColumnExpression
+    >(
+      _ columns: (TableColumns) -> (V1, repeat each V2),
+      select selection: () -> some PartialSelectStatement<(V1.Value, repeat (each V2).Value)>,
+      onConflict conflictTargets: (TableColumns) -> (T1, repeat each T2),
+      @QueryFragmentBuilder<Bool>
+      where targetFilter: (TableColumns) -> [QueryFragment] = { _ in [] },
+      doUpdate updates: (inout Updates<Self>) -> Void,
+      @QueryFragmentBuilder<Bool>
+      where updateFilter: (TableColumns) -> [QueryFragment] = { _ in [] }
+    ) -> InsertOf<Self> {
+      insert(
         columns,
         select: selection,
         onConflict: conflictTargets,
         where: targetFilter,
-        doUpdate: updates,
-        where: updateFilter
+        doUpdate: { row, _ in updates(&row) },
+        where: { row, _ in return updateFilter(row) }
       )
     }
-  }
 
-  // NB: This overload is required due to a parameter pack bug.
-  public static func insert<
-    V1: _TableColumnExpression,
-    T1: _TableColumnExpression,
-    each T2: _TableColumnExpression
-  >(
-    _ columns: (TableColumns) -> V1,
-    select selection: () -> some PartialSelectStatement<V1.Value>,
-    onConflict conflictTargets: (TableColumns) -> (T1, repeat each T2),
-    @QueryFragmentBuilder<Bool>
-    where targetFilter: (TableColumns) -> [QueryFragment] = { _ in [] },
-    doUpdate updates: (inout Updates<Self>, Excluded) -> Void = { _, _ in },
-    @QueryFragmentBuilder<Bool>
-    where updateFilter: (TableColumns, Excluded) -> [QueryFragment] = { _, _ in [] }
-  ) -> InsertOf<Self> {
-    withoutActuallyEscaping(updates) { updates in
-      _insert(
+    // NB: This overload is required due to a parameter pack bug.
+    public static func insert<
+      V1: _TableColumnExpression,
+      T1: _TableColumnExpression,
+      each T2: _TableColumnExpression
+    >(
+      _ columns: (TableColumns) -> V1,
+      select selection: () -> some PartialSelectStatement<V1.Value>,
+      onConflict conflictTargets: (TableColumns) -> (T1, repeat each T2),
+      @QueryFragmentBuilder<Bool>
+      where targetFilter: (TableColumns) -> [QueryFragment] = { _ in [] },
+      doUpdate updates: (inout Updates<Self>) -> Void,
+      @QueryFragmentBuilder<Bool>
+      where updateFilter: (TableColumns) -> [QueryFragment] = { _ in [] }
+    ) -> InsertOf<Self> {
+      insert(
         columns,
         select: selection,
+        onConflict: conflictTargets,
+        where: targetFilter,
+        doUpdate: { row, _ in updates(&row) },
+        where: { columns, _ in return updateFilter(columns) }
+      )
+    }
+
+    // NB: We should constrain these generics `where Root == Self` when Swift supports same-type
+    //     constraints in parameter packs.
+    private static func _insert<
+      each Value: _TableColumnExpression,
+      each ConflictTarget: _TableColumnExpression
+    >(
+      _ columns: (TableColumns) -> (repeat each Value),
+      select selection: () -> some PartialSelectStatement<(repeat (each Value).Value)>,
+      onConflict conflictTargets: (TableColumns) -> (repeat each ConflictTarget)?,
+      @QueryFragmentBuilder<Bool>
+      where targetFilter: (TableColumns) -> [QueryFragment] = { _ in [] },
+      doUpdate updates: ((inout Updates<Self>, Excluded) -> Void)?,
+      @QueryFragmentBuilder<Bool>
+      where updateFilter: (TableColumns, Excluded) -> [QueryFragment] = { _, _ in [] }
+    ) -> InsertOf<Self> {
+      var columnNames: [String] = []
+      for column in repeat each columns(Self.columns) {
+        columnNames.append(contentsOf: column._names)
+      }
+      return _insert(
+        columnNames: columnNames,
+        values: .select(selection()),
         onConflict: conflictTargets,
         where: targetFilter,
         doUpdate: updates,
         where: updateFilter
       )
     }
-  }
-
-  /// An insert statement for a table selection.
-  ///
-  /// This function can be used to create an insert statement for the results of a ``Select``
-  /// statement.
-  ///
-  /// - Parameters:
-  ///   - columns: Columns values to be inserted.
-  ///   - selection: A statement that selects the values to be inserted.
-  ///   - conflictTargets: Indexed columns to target for conflict resolution.
-  ///   - targetFilter: A filter to apply to conflict target columns.
-  ///   - updates: Updates to perform in an upsert clause should the insert conflict with an
-  ///     existing row.
-  ///   - updateFilter: A filter to apply to the update clause.
-  /// - Returns: An insert statement.
-  public static func insert<
-    V1: _TableColumnExpression,
-    each V2: _TableColumnExpression,
-    T1: _TableColumnExpression,
-    each T2: _TableColumnExpression
-  >(
-    _ columns: (TableColumns) -> (V1, repeat each V2),
-    select selection: () -> some PartialSelectStatement<(V1.Value, repeat (each V2).Value)>,
-    onConflict conflictTargets: (TableColumns) -> (T1, repeat each T2),
-    @QueryFragmentBuilder<Bool>
-    where targetFilter: (TableColumns) -> [QueryFragment] = { _ in [] },
-    doUpdate updates: (inout Updates<Self>) -> Void,
-    @QueryFragmentBuilder<Bool>
-    where updateFilter: (TableColumns) -> [QueryFragment] = { _ in [] }
-  ) -> InsertOf<Self> {
-    insert(
-      columns,
-      select: selection,
-      onConflict: conflictTargets,
-      where: targetFilter,
-      doUpdate: { row, _ in updates(&row) },
-      where: { row, _ in return updateFilter(row) }
-    )
-  }
-
-  // NB: This overload is required due to a parameter pack bug.
-  public static func insert<
-    V1: _TableColumnExpression,
-    T1: _TableColumnExpression,
-    each T2: _TableColumnExpression
-  >(
-    _ columns: (TableColumns) -> V1,
-    select selection: () -> some PartialSelectStatement<V1.Value>,
-    onConflict conflictTargets: (TableColumns) -> (T1, repeat each T2),
-    @QueryFragmentBuilder<Bool>
-    where targetFilter: (TableColumns) -> [QueryFragment] = { _ in [] },
-    doUpdate updates: (inout Updates<Self>) -> Void,
-    @QueryFragmentBuilder<Bool>
-    where updateFilter: (TableColumns) -> [QueryFragment] = { _ in [] }
-  ) -> InsertOf<Self> {
-    insert(
-      columns,
-      select: selection,
-      onConflict: conflictTargets,
-      where: targetFilter,
-      doUpdate: { row, _ in updates(&row) },
-      where: { columns, _ in return updateFilter(columns) }
-    )
-  }
-
-  // NB: We should constrain these generics `where Root == Self` when Swift supports same-type
-  //     constraints in parameter packs.
-  private static func _insert<
-    each Value: _TableColumnExpression,
-    each ConflictTarget: _TableColumnExpression
-  >(
-    _ columns: (TableColumns) -> (repeat each Value),
-    select selection: () -> some PartialSelectStatement<(repeat (each Value).Value)>,
-    onConflict conflictTargets: (TableColumns) -> (repeat each ConflictTarget)?,
-    @QueryFragmentBuilder<Bool>
-    where targetFilter: (TableColumns) -> [QueryFragment] = { _ in [] },
-    doUpdate updates: ((inout Updates<Self>, Excluded) -> Void)?,
-    @QueryFragmentBuilder<Bool>
-    where updateFilter: (TableColumns, Excluded) -> [QueryFragment] = { _, _ in [] }
-  ) -> InsertOf<Self> {
-    var columnNames: [String] = []
-    for column in repeat each columns(Self.columns) {
-      columnNames.append(contentsOf: column._names)
-    }
-    return _insert(
-      columnNames: columnNames,
-      values: .select(selection()),
-      onConflict: conflictTargets,
-      where: targetFilter,
-      doUpdate: updates,
-      where: updateFilter
-    )
-  }
+  #endif
 
   /// An insert statement for a table's default values.
   ///
@@ -660,66 +664,145 @@ extension Table {
     )
   }
 
-  fileprivate static func _insert<each ConflictTarget: _TableColumnExpression>(
-    columnNames: [String],
-    values: InsertValues,
-    onConflict conflictTargets: (TableColumns) -> (repeat each ConflictTarget)?,
-    @QueryFragmentBuilder<Bool>
-    where targetFilter: (TableColumns) -> [QueryFragment] = { _ in [] },
-    doUpdate updates: ((inout Updates<Self>, Excluded) -> Void)?,
-    @QueryFragmentBuilder<Bool>
-    where updateFilter: (TableColumns, Excluded) -> [QueryFragment] = { _, _ in [] }
-  ) -> InsertOf<Self> {
-    var conflictTargetColumnNames: [String] = []
-    if let conflictTargets = conflictTargets(Self.columns) {
-      for column in repeat each conflictTargets {
-        conflictTargetColumnNames.append(contentsOf: column._names)
-      }
-    }
-    return Insert(
-      conflictResolution: nil,
-      columnNames: columnNames,
-      conflictTargetColumnNames: conflictTargetColumnNames,
-      conflictTargetFilter: targetFilter(Self.columns),
-      values: values,
-      updates: updates.map { updates in Updates { updates(&$0, Excluded.QueryValue.columns) } },
-      updateFilter: updateFilter(Self.columns, Excluded.QueryValue.columns),
-      returning: []
-    )
-  }
-}
-
-extension PrimaryKeyedTable {
-  /// An upsert statement for given drafts.
-  ///
-  /// Generates an insert statement with an upsert clause. Useful for building forms that can both
-  /// insert new records as well as update them.
-  ///
-  /// ```swift
-  /// Reminder.upsert { draft }
-  /// // INSERT INTO "reminders" ("id", …)
-  /// // VALUES (1, …)
-  /// // ON CONFLICT DO UPDATE SET "…" = "excluded"."…", …
-  /// ```
-  ///
-  /// - Parameters:
-  ///   - values: A builder of row values for the given columns.
-  /// - Returns: An insert statement with an upsert clause.
-  public static func upsert(
-    @InsertValuesBuilder<Self> values: () -> ValuesRows<Self>
-  ) -> InsertOf<Self> {
-    insert(
-      values: values,
-      onConflict: { $0.primaryKey },
-      doUpdate: { updates, _ in
-        for (column, excluded) in zip(Draft.TableColumns.writableColumns, Excluded.writableColumns)
-        where !columns.primaryKey._names.contains(column.name) {
-          updates.set(column, excluded.queryFragment)
+  #if !hasFeature(Embedded)
+    fileprivate static func _insert<each ConflictTarget: _TableColumnExpression>(
+      columnNames: [String],
+      values: InsertValues,
+      onConflict conflictTargets: (TableColumns) -> (repeat each ConflictTarget)?,
+      @QueryFragmentBuilder<Bool>
+      where targetFilter: (TableColumns) -> [QueryFragment] = { _ in [] },
+      doUpdate updates: ((inout Updates<Self>, Excluded) -> Void)?,
+      @QueryFragmentBuilder<Bool>
+      where updateFilter: (TableColumns, Excluded) -> [QueryFragment] = { _, _ in [] }
+    ) -> InsertOf<Self> {
+      var conflictTargetColumnNames: [String] = []
+      if let conflictTargets = conflictTargets(Self.columns) {
+        for column in repeat each conflictTargets {
+          conflictTargetColumnNames.append(contentsOf: column._names)
         }
       }
-    )
-  }
+      return Insert(
+        conflictResolution: nil,
+        columnNames: columnNames,
+        conflictTargetColumnNames: conflictTargetColumnNames,
+        conflictTargetFilter: targetFilter(Self.columns),
+        values: values,
+        updates: updates.map { updates in Updates { updates(&$0, Excluded.QueryValue.columns) } },
+        updateFilter: updateFilter(Self.columns, Excluded.QueryValue.columns),
+        returning: []
+      )
+    }
+  #else
+    fileprivate static func _insert(
+      columnNames: [String],
+      values: InsertValues,
+      onConflict _: (TableColumns) -> ()?,
+      where _: (TableColumns) -> [QueryFragment],
+      doUpdate updates: ((inout Updates<Self>, Excluded) -> Void)?,
+      where updateFilter: (TableColumns, Excluded) -> [QueryFragment]
+    ) -> InsertOf<Self> {
+      _insert(
+        columnNames: columnNames,
+        values: values,
+        conflictTargetColumnNames: [],
+        conflictTargetFilter: [],
+        doUpdate: updates,
+        updateFilter: updateFilter(Self.columns, Excluded.QueryValue.columns)
+      )
+    }
+
+    static func _insert(
+      columnNames: [String],
+      rows: [[QueryFragment]],
+      onConflict conflictTargetColumnNames: [String] = [],
+      where conflictTargetFilter: [QueryFragment] = [],
+      doUpdate updates: ((inout Updates<Self>, Excluded) -> Void)?,
+      updateFilter: [QueryFragment]
+    ) -> InsertOf<Self> {
+      _insert(
+        columnNames: columnNames,
+        values: .values(rows),
+        conflictTargetColumnNames: conflictTargetColumnNames,
+        conflictTargetFilter: conflictTargetFilter,
+        doUpdate: updates,
+        updateFilter: updateFilter
+      )
+    }
+
+    static func _insert(
+      columnNames: [String],
+      select selection: some PartialSelectStatement,
+      onConflict conflictTargetColumnNames: [String] = [],
+      where conflictTargetFilter: [QueryFragment] = [],
+      doUpdate updates: ((inout Updates<Self>, Excluded) -> Void)?,
+      updateFilter: [QueryFragment]
+    ) -> InsertOf<Self> {
+      _insert(
+        columnNames: columnNames,
+        values: .select(selection),
+        conflictTargetColumnNames: conflictTargetColumnNames,
+        conflictTargetFilter: conflictTargetFilter,
+        doUpdate: updates,
+        updateFilter: updateFilter
+      )
+    }
+
+    private static func _insert(
+      columnNames: [String],
+      values: InsertValues,
+      conflictTargetColumnNames: [String],
+      conflictTargetFilter: [QueryFragment],
+      doUpdate updates: ((inout Updates<Self>, Excluded) -> Void)?,
+      updateFilter: [QueryFragment]
+    ) -> InsertOf<Self> {
+      Insert(
+        conflictResolution: nil,
+        columnNames: columnNames,
+        conflictTargetColumnNames: conflictTargetColumnNames,
+        conflictTargetFilter: conflictTargetFilter,
+        values: values,
+        updates: updates.map { updates in Updates { updates(&$0, Excluded.QueryValue.columns) } },
+        updateFilter: updateFilter,
+        returning: []
+      )
+    }
+  #endif
 }
+
+#if !hasFeature(Embedded)
+  extension PrimaryKeyedTable {
+    /// An upsert statement for given drafts.
+    ///
+    /// Generates an insert statement with an upsert clause. Useful for building forms that can both
+    /// insert new records as well as update them.
+    ///
+    /// ```swift
+    /// Reminder.upsert { draft }
+    /// // INSERT INTO "reminders" ("id", …)
+    /// // VALUES (1, …)
+    /// // ON CONFLICT DO UPDATE SET "…" = "excluded"."…", …
+    /// ```
+    ///
+    /// - Parameters:
+    ///   - values: A builder of row values for the given columns.
+    /// - Returns: An insert statement with an upsert clause.
+    public static func upsert(
+      @InsertValuesBuilder<Self> values: () -> ValuesRows<Self>
+    ) -> InsertOf<Self> {
+      insert(
+        values: values,
+        onConflict: { $0.primaryKey },
+        doUpdate: { updates, _ in
+          for (column, excluded) in zip(
+            Draft.TableColumns.writableColumns, Excluded.writableColumns)
+          where !columns.primaryKey._names.contains(column.name) {
+            updates.set(column, excluded.queryFragment)
+          }
+        }
+      )
+    }
+  }
+#endif
 
 private enum InsertValues {
   case `default`
@@ -810,7 +893,7 @@ extension Insert: Statement {
       guard !select.isEmpty else { return "" }
       query.append("\(.newlineOrSpace)\(select)")
       if updates != nil,
-        (statement as? any HasUpsertParsingAmbiguity)?.hasUpsertParsingAmbiguity == true
+        hasUpsertParsingAmbiguity(statement)
       {
         query.append("\(.newlineOrSpace)WHERE 1")
       }
@@ -857,14 +940,23 @@ extension Insert: Statement {
     if hasInvalidWhere {
       reportIssue(
         """
-        Insert statement has invalid update 'where': \(updateFilter.joined(separator: " AND "))
+        Insert statement has invalid update 'where': \
+        \(updateFilter.joined(separator: " AND ").debugDescription)
 
-        \(query)
+        \(query.debugDescription)
         """
       )
     }
     return query
   }
+}
+
+private func hasUpsertParsingAmbiguity(_ statement: any PartialSelectStatement) -> Bool {
+  #if !hasFeature(Embedded)
+    (statement as? any HasUpsertParsingAmbiguity)?.hasUpsertParsingAmbiguity == true
+  #else
+    statement._hasUpsertParsingAmbiguity
+  #endif
 }
 
 /// A convenience type alias for a non-`RETURNING ``Insert``.
@@ -940,44 +1032,46 @@ public enum InsertValuesBuilder<Value> {
     buildExpression([expression])
   }
 
-  @_disfavoredOverload
-  public static func buildExpression<each V: QueryExpression>(
-    _ expression: (repeat each V)
-  ) -> ValuesRows<Value>
-  where
-    Value == (repeat (each V).QueryValue),
-    repeat (each V).QueryValue: QueryRepresentable
-  {
-    var valueFragment: [QueryFragment] = []
-    for column in repeat each expression {
-      valueFragment.append(column.queryFragment)
+  #if !hasFeature(Embedded)
+    @_disfavoredOverload
+    public static func buildExpression<each V: QueryExpression>(
+      _ expression: (repeat each V)
+    ) -> ValuesRows<Value>
+    where
+      Value == (repeat (each V).QueryValue),
+      repeat (each V).QueryValue: QueryRepresentable
+    {
+      var valueFragment: [QueryFragment] = []
+      for column in repeat each expression {
+        valueFragment.append(column.queryFragment)
+      }
+      return ValuesRows(
+        rows: [valueFragment],
+        elements: ValuesElement.elements(for: repeat ((each V).QueryValue).self)
+      )
     }
-    return ValuesRows(
-      rows: [valueFragment],
-      elements: ValuesElement.elements(for: repeat ((each V).QueryValue).self)
-    )
-  }
 
-  public static func buildExpression<each V: QueryRepresentable & QueryBindable>(
-    _ expression: (repeat (each V).QueryOutput)
-  ) -> ValuesRows<Value>
-  where Value == (repeat each V) {
-    var valueFragment: [QueryFragment] = []
-    for (columnType, column) in repeat ((each V).self, each expression) {
-      valueFragment.append(columnType.init(queryOutput: column).queryFragment)
+    public static func buildExpression<each V: QueryRepresentable & QueryBindable>(
+      _ expression: (repeat (each V).QueryOutput)
+    ) -> ValuesRows<Value>
+    where Value == (repeat each V) {
+      var valueFragment: [QueryFragment] = []
+      for (columnType, column) in repeat ((each V).self, each expression) {
+        valueFragment.append(columnType.init(queryOutput: column).queryFragment)
+      }
+      return ValuesRows(
+        rows: [valueFragment],
+        elements: ValuesElement.elements(for: repeat (each V).self)
+      )
     }
-    return ValuesRows(
-      rows: [valueFragment],
-      elements: ValuesElement.elements(for: repeat (each V).self)
-    )
-  }
+  #endif
 
   public static func buildExpression(
     _ expression: Value.Selection
   ) -> ValuesRows<Value>
   where Value: Table {
     ValuesRows(
-      rows: [expression.allColumns.map(\.queryFragment)],
+      rows: [expression.allColumns.map { $0.queryFragment }],
       elements: [Value.valuesElement]
     )
   }
@@ -987,7 +1081,7 @@ public enum InsertValuesBuilder<Value> {
   ) -> ValuesRows<Value>
   where Value: Table {
     ValuesRows(
-      rows: [expression.allColumns.map(\.queryFragment)],
+      rows: [expression.allColumns.map { $0.queryFragment }],
       elements: [Value.valuesElement]
     )
   }
@@ -1035,18 +1129,20 @@ public enum InsertValuesBuilder<Value> {
   }
 }
 
-private func _writableRows<T: Table>(_ values: [T]) -> [[QueryFragment]] {
-  values.map { value in
-    T.TableColumns.writableColumns.map { column in
-      func open<Root, Member>(
-        _ column: some WritableTableColumnExpression<Root, Member>
-      ) -> QueryFragment {
-        Member(queryOutput: (value as! Root)[keyPath: column.keyPath]).queryFragment
+#if !hasFeature(Embedded)
+  private func _writableRows<T: Table>(_ values: [T]) -> [[QueryFragment]] {
+    values.map { value in
+      T.TableColumns.writableColumns.map { column in
+        func open<Root, Member>(
+          _ column: some WritableTableColumnExpression<Root, Member>
+        ) -> QueryFragment {
+          Member(queryOutput: (value as! Root)[keyPath: column.keyPath]).queryFragment
+        }
+        return open(column)
       }
-      return open(column)
     }
   }
-}
+#endif
 
 public struct _ExcludedName: AliasName {
   public static var aliasName: String { "excluded" }

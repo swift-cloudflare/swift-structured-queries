@@ -1,16 +1,16 @@
-import Foundation
+#if !hasFeature(Embedded)
+  import Foundation
+#endif
 
-#if DEBUG
+#if DEBUG && canImport(IssueReporting)
   public import IssueReporting
-#else
-  import IssueReporting
 #endif
 
 extension QueryFragment {
   @inlinable
   @inline(__always)
   package static var newlineOrSpace: Self {
-    #if DEBUG
+    #if DEBUG && canImport(IssueReporting)
       return isTesting ? "\n" : " "
     #else
       return " "
@@ -20,19 +20,19 @@ extension QueryFragment {
   @inlinable
   @inline(__always)
   package static var newline: Self {
-    #if DEBUG
+    #if DEBUG && canImport(IssueReporting)
       return isTesting ? "\n" : ""
     #else
       return ""
     #endif
   }
 
-  #if !DEBUG
+  #if !DEBUG || !canImport(IssueReporting)
     @inlinable
     @inline(__always)
   #endif
   package func indented() -> Self {
-    #if DEBUG
+    #if DEBUG && canImport(IssueReporting)
       guard isTesting else { return self }
       var query = self
       query.segments.insert(.sql("  "), at: 0)

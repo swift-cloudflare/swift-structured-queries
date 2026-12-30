@@ -360,7 +360,7 @@ extension TableMacro: ExtensionMacro {
             \(raw: columnQueryValueType?.trimmedDescription ?? "_")\
             >\(raw: tableColumnInitializer)(\
             \(columnName), \
-            keyPath: \\QueryValue.\(identifier)\
+            keyPath: \(context.columnAccessor(identifier))\
             \(raw: defaultParameter)\
             )
             """
@@ -563,7 +563,7 @@ extension TableMacro: ExtensionMacro {
             \(raw: columnQueryValueType.trimmedDescription)\
             >.for(\
             \(columnName), \
-            keyPath: \\QueryValue.\(identifier)\
+            keyPath: \(context.columnAccessor(identifier))\
             \(raw: defaultParameter)\
             )
             """
@@ -882,7 +882,7 @@ extension TableMacro: MemberMacro {
         selectedColumns.append((identifier, columnQueryValueType))
         columnWidths.append(
           columnQueryValueType.map { "\($0.asDesugaredOptionalType())._columnWidth" as ExprSyntax }
-            ?? "\(moduleName)._columnWidth(\\QueryValue.\(identifier))"
+            ?? "\(moduleName)._columnWidth(\(context.typedColumnAccessor(identifier)))"
         )
 
         let defaultValue =
@@ -903,7 +903,7 @@ extension TableMacro: MemberMacro {
             \(raw: columnQueryValueType?.trimmedDescription ?? "_")\
             >\(raw: tableColumnInitializer)(\
             \(columnName), \
-            keyPath: \\QueryValue.\(identifier)\
+            keyPath: \(context.columnAccessor(identifier))\
             \(raw: defaultParameter)\
             )
             """
@@ -1203,7 +1203,7 @@ extension TableMacro: MemberMacro {
             \(raw: columnQueryValueType.trimmedDescription)\
             >.for(\
             \(columnName), \
-            keyPath: \\QueryValue.\(identifier)\
+            keyPath: \(context.columnAccessor(identifier))\
             \(raw: defaultParameter)\
             )
             """

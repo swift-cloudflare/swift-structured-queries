@@ -19,7 +19,9 @@ extension Optional: _OptionalPromotable {
   public typealias _Optionalized = Self
 }
 
-extension [UInt8]: _OptionalPromotable where Element: _OptionalPromotable {}
+#if !hasFeature(Embedded)
+  extension [UInt8]: _OptionalPromotable where Element: _OptionalPromotable {}
+#endif
 
 extension Optional: QueryBindable where Wrapped: QueryBindable {
   public typealias QueryValue = Wrapped.QueryValue?
@@ -44,7 +46,7 @@ extension Optional: QueryExpression where Wrapped: QueryExpression {
   public typealias QueryValue = Wrapped.QueryValue?
 
   public var queryFragment: QueryFragment {
-    self._allColumns.map(\.queryFragment).joined(separator: ", ")
+    self._allColumns.map { $0.queryFragment }.joined(separator: ", ")
   }
 
   public static var _columnWidth: Int {
@@ -108,141 +110,149 @@ extension Optional: Table, PartialSelectStatement, Statement where Wrapped: Tabl
     TableColumns()
   }
 
-  subscript<Member: QueryRepresentable>(
-    member _: KeyPath<Member, Member>,
-    column keyPath: KeyPath<Wrapped, Member.QueryOutput>
-  ) -> Member.QueryOutput? {
-    self?[keyPath: keyPath]
-  }
+  #if !hasFeature(Embedded)
+    subscript<Member: QueryRepresentable>(
+      member _: KeyPath<Member, Member>,
+      column keyPath: KeyPath<Wrapped, Member.QueryOutput>
+    ) -> Member.QueryOutput? {
+      self?[keyPath: keyPath]
+    }
+  #endif
 
   @dynamicMemberLookup
   public struct TableColumns: TableDefinition {
     public typealias QueryValue = Optional
 
-    public static var allColumns: [any TableColumnExpression] {
-      func open<Root, Value>(
-        _ column: some TableColumnExpression<Root, Value>
-      ) -> any TableColumnExpression {
-        #if CasePaths
-          if let caseColumn = column as? any _CaseColumnExpression {
-            return open(caseColumn._base)
+    #if !hasFeature(Embedded)
+      public static var allColumns: [any TableColumnExpression] {
+        func open<Root, Value>(
+          _ column: some TableColumnExpression<Root, Value>
+        ) -> any TableColumnExpression {
+          #if CasePaths
+            if let caseColumn = column as? any _CaseColumnExpression {
+              return open(caseColumn._base)
+            }
+          #endif
+          guard let column = column as? TableColumn<Wrapped, Value>
+          else {
+            let column = column as! GeneratedColumn<Wrapped, Value>
+            return GeneratedColumn<Optional, Value?>(
+              column.name,
+              keyPath: \.[member: \Value.self, column: column.keyPath],
+              default: column.defaultValue
+            )
           }
-        #endif
-        guard let column = column as? TableColumn<Wrapped, Value>
-        else {
-          let column = column as! GeneratedColumn<Wrapped, Value>
-          return GeneratedColumn<Optional, Value?>(
+          return TableColumn<Optional, Value?>(
             column.name,
             keyPath: \.[member: \Value.self, column: column.keyPath],
             default: column.defaultValue
           )
         }
-        return TableColumn<Optional, Value?>(
-          column.name,
-          keyPath: \.[member: \Value.self, column: column.keyPath],
-          default: column.defaultValue
-        )
+        return Wrapped.TableColumns.allColumns.map { open($0) }
       }
-      return Wrapped.TableColumns.allColumns.map { open($0) }
-    }
 
-    public static var writableColumns: [any WritableTableColumnExpression] {
-      func open<Root, Value>(
-        _ column: some WritableTableColumnExpression<Root, Value>
-      ) -> any WritableTableColumnExpression {
-        #if CasePaths
-          if let caseColumn = column as? any _CaseColumnExpression {
-            return open(caseColumn._base)
-          }
-        #endif
-        let column = column as! TableColumn<Wrapped, Value>
-        return TableColumn<Optional, Value?>(
-          column.name,
-          keyPath: \.[member: \Value.self, column: column.keyPath],
-          default: column.defaultValue
-        )
+      public static var writableColumns: [any WritableTableColumnExpression] {
+        func open<Root, Value>(
+          _ column: some WritableTableColumnExpression<Root, Value>
+        ) -> any WritableTableColumnExpression {
+          #if CasePaths
+            if let caseColumn = column as? any _CaseColumnExpression {
+              return open(caseColumn._base)
+            }
+          #endif
+          let column = column as! TableColumn<Wrapped, Value>
+          return TableColumn<Optional, Value?>(
+            column.name,
+            keyPath: \.[member: \Value.self, column: column.keyPath],
+            default: column.defaultValue
+          )
+        }
+        return Wrapped.TableColumns.writableColumns.map { open($0) }
       }
-      return Wrapped.TableColumns.writableColumns.map { open($0) }
-    }
 
-    public subscript<Member>(
-      dynamicMember keyPath: KeyPath<Wrapped.TableColumns, TableColumn<Wrapped, Member>>
-    ) -> TableColumn<Optional, Member?> {
-      let column = Wrapped.columns[keyPath: keyPath]
-      return TableColumn<Optional, Member?>(
-        column.name,
-        keyPath: \.[member: \Member.self, column: column.keyPath]
-      )
-    }
-
-    public subscript<Member>(
-      dynamicMember keyPath: KeyPath<Wrapped.TableColumns, GeneratedColumn<Wrapped, Member>>
-    ) -> GeneratedColumn<Optional, Member?> {
-      let column = Wrapped.columns[keyPath: keyPath]
-      return GeneratedColumn<Optional, Member?>(
-        column.name,
-        keyPath: \.[member: \Member.self, column: column.keyPath]
-      )
-    }
-
-    public subscript<Member>(
-      dynamicMember keyPath: KeyPath<Wrapped.TableColumns, ColumnGroup<Wrapped, Member>>
-    ) -> OptionalColumnGroup<Optional, Member> {
-      let column = Wrapped.columns[keyPath: keyPath]
-      return OptionalColumnGroup(
-        base: ColumnGroup<Optional, Member?>(
+      public subscript<Member>(
+        dynamicMember keyPath: KeyPath<Wrapped.TableColumns, TableColumn<Wrapped, Member>>
+      ) -> TableColumn<Optional, Member?> {
+        let column = Wrapped.columns[keyPath: keyPath]
+        return TableColumn<Optional, Member?>(
           column.name,
           keyPath: \.[member: \Member.self, column: column.keyPath]
         )
-      )
-    }
+      }
 
-    public subscript<Member>(
-      dynamicMember keyPath: KeyPath<Wrapped.TableColumns, OptionalColumnGroup<Wrapped, Member>>
-    ) -> OptionalColumnGroup<Optional, Member> {
-      let column = Wrapped.columns[keyPath: keyPath]
-      return OptionalColumnGroup(
-        base: ColumnGroup<Optional, Member?>(
-          column.name,
-          keyPath: \.[flattenedMember: \Member.self, column: column.keyPath]
-        )
-      )
-    }
-
-    #if CasePaths
       public subscript<Member>(
-        dynamicMember keyPath: KeyPath<Wrapped.TableColumns, CaseColumn<Wrapped, Member>>
-      ) -> TableColumn<Optional, Member??> {
-        let column = Wrapped.columns[keyPath: keyPath].base
-        return TableColumn<Optional, Member??>(
+        dynamicMember keyPath: KeyPath<Wrapped.TableColumns, GeneratedColumn<Wrapped, Member>>
+      ) -> GeneratedColumn<Optional, Member?> {
+        let column = Wrapped.columns[keyPath: keyPath]
+        return GeneratedColumn<Optional, Member?>(
           column.name,
-          keyPath: \.[member: \Member?.self, column: column.keyPath]
+          keyPath: \.[member: \Member.self, column: column.keyPath]
         )
       }
 
       public subscript<Member>(
-        dynamicMember keyPath: KeyPath<Wrapped.TableColumns, CaseColumnGroup<Wrapped, Member>>
-      ) -> ColumnGroup<Optional, Member??> {
-        let column = Wrapped.columns[keyPath: keyPath].base
-        return ColumnGroup<Optional, Member??>(
-          column.name,
-          keyPath: \.[member: \Member?.self, column: column.keyPath]
+        dynamicMember keyPath: KeyPath<Wrapped.TableColumns, ColumnGroup<Wrapped, Member>>
+      ) -> OptionalColumnGroup<Optional, Member> {
+        let column = Wrapped.columns[keyPath: keyPath]
+        return OptionalColumnGroup(
+          base: ColumnGroup<Optional, Member?>(
+            column.name,
+            keyPath: \.[member: \Member.self, column: column.keyPath]
+          )
+        )
+      }
+
+      public subscript<Member>(
+        dynamicMember keyPath: KeyPath<Wrapped.TableColumns, OptionalColumnGroup<Wrapped, Member>>
+      ) -> OptionalColumnGroup<Optional, Member> {
+        let column = Wrapped.columns[keyPath: keyPath]
+        return OptionalColumnGroup(
+          base: ColumnGroup<Optional, Member?>(
+            column.name,
+            keyPath: \.[flattenedMember: \Member.self, column: column.keyPath]
+          )
         )
       }
     #endif
 
-    public subscript<Member: QueryExpression>(
-      dynamicMember keyPath: KeyPath<Wrapped.TableColumns, Member>
-    ) -> some QueryExpression<Member.QueryValue?> {
-      Member?.some(Wrapped.columns[keyPath: keyPath])
-    }
+    #if CasePaths
+      #if !hasFeature(Embedded)
+        public subscript<Member>(
+          dynamicMember keyPath: KeyPath<Wrapped.TableColumns, CaseColumn<Wrapped, Member>>
+        ) -> TableColumn<Optional, Member??> {
+          let column = Wrapped.columns[keyPath: keyPath].base
+          return TableColumn<Optional, Member??>(
+            column.name,
+            keyPath: \.[member: \Member?.self, column: column.keyPath]
+          )
+        }
 
-    @_disfavoredOverload
-    public subscript<QueryValue>(
-      dynamicMember keyPath: KeyPath<Wrapped.TableColumns, some QueryExpression<QueryValue?>>
-    ) -> some QueryExpression<QueryValue?> {
-      Wrapped.columns[keyPath: keyPath]
-    }
+        public subscript<Member>(
+          dynamicMember keyPath: KeyPath<Wrapped.TableColumns, CaseColumnGroup<Wrapped, Member>>
+        ) -> ColumnGroup<Optional, Member??> {
+          let column = Wrapped.columns[keyPath: keyPath].base
+          return ColumnGroup<Optional, Member??>(
+            column.name,
+            keyPath: \.[member: \Member?.self, column: column.keyPath]
+          )
+        }
+      #endif
+    #endif
+
+    #if !hasFeature(Embedded)
+      public subscript<Member: QueryExpression>(
+        dynamicMember keyPath: KeyPath<Wrapped.TableColumns, Member>
+      ) -> some _ComputedExpression<Member.QueryValue?> {
+        Member?.some(Wrapped.columns[keyPath: keyPath])
+      }
+
+      @_disfavoredOverload
+      public subscript<QueryValue>(
+        dynamicMember keyPath: KeyPath<Wrapped.TableColumns, some QueryExpression<QueryValue?>>
+      ) -> some _ComputedExpression<QueryValue?> {
+        Wrapped.columns[keyPath: keyPath]
+      }
+    #endif
   }
 
   public typealias Selection = Wrapped.Selection?
@@ -276,9 +286,11 @@ where Wrapped.TableColumns: PrimaryKeyedTableDefinition {
       Wrapped.columns.primaryKey.defaultValue
     }
 
-    public var keyPath: KeyPath<Wrapped?, Wrapped.PrimaryKey.QueryOutput?> {
-      \.[member: \Wrapped.PrimaryKey.self, column: Wrapped.columns.primaryKey.keyPath]
-    }
+    #if !hasFeature(Embedded)
+      public var keyPath: KeyPath<Wrapped?, Wrapped.PrimaryKey.QueryOutput?> {
+        \.[member: \Wrapped.PrimaryKey.self, column: Wrapped.columns.primaryKey.keyPath]
+      }
+    #endif
 
     public var queryFragment: QueryFragment {
       Wrapped.columns.primaryKey.queryFragment
@@ -296,20 +308,24 @@ where Wrapped.TableColumns.PrimaryColumn: TableColumnExpression {
     Wrapped.columns.primaryKey.name
   }
 
-  public func _aliased<Name: AliasName>(
-    _ alias: Name.Type
-  ) -> any TableColumnExpression<TableAlias<Optional, Name>, Wrapped.PrimaryKey?> {
-    GeneratedColumn(name, keyPath: \.[member: \Value.self, column: keyPath])
-  }
+  #if !hasFeature(Embedded)
+    public func _aliased<Name: AliasName>(
+      _ alias: Name.Type
+    ) -> any TableColumnExpression<TableAlias<Optional, Name>, Wrapped.PrimaryKey?> {
+      GeneratedColumn(name, keyPath: \.[member: \Value.self, column: keyPath])
+    }
+  #endif
 }
 
 extension Optional.TableColumns.PrimaryColumn: WritableTableColumnExpression
 where Wrapped.TableColumns.PrimaryColumn: WritableTableColumnExpression {
-  public func _aliased<Name: AliasName>(
-    _ alias: Name.Type
-  ) -> any WritableTableColumnExpression<TableAlias<Optional, Name>, Wrapped.PrimaryKey?> {
-    TableColumn(name, keyPath: \.[member: \Value.self, column: keyPath])
-  }
+  #if !hasFeature(Embedded)
+    public func _aliased<Name: AliasName>(
+      _ alias: Name.Type
+    ) -> any WritableTableColumnExpression<TableAlias<Optional, Name>, Wrapped.PrimaryKey?> {
+      TableColumn(name, keyPath: \.[member: \Value.self, column: keyPath])
+    }
+  #endif
 }
 
 extension Optional: TableExpression where Wrapped: TableExpression {
@@ -340,7 +356,7 @@ extension QueryExpression where QueryValue: _OptionalProtocol {
   /// - Returns: The result of the transform function, optionalized.
   public func map<T>(
     _ transform: (_UnwrapExpression<Self>) -> some QueryExpression<T>
-  ) -> some QueryExpression<T?>
+  ) -> some _ComputedExpression<T?>
   where QueryValue: QueryRepresentable & QueryExpression {
     Case(self.is(nil))
       .when(SQLQueryExpression("1"), then: SQLQueryExpression("NULL"))
@@ -362,8 +378,8 @@ extension QueryExpression where QueryValue: _OptionalProtocol {
   /// - Returns: The result of the transform function.
   public func flatMap<T>(
     _ transform: (_UnwrapExpression<Self>) -> some QueryExpression<T?>
-  ) -> some QueryExpression<T?> {
-    SQLQueryExpression(transform(_UnwrapExpression(base: self)).queryFragment)
+  ) -> some _ComputedExpression<T?> {
+    _computed(SQLQueryExpression(transform(_UnwrapExpression(base: self)).queryFragment))
   }
 }
 

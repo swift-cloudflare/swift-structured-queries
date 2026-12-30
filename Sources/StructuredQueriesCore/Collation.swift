@@ -83,8 +83,8 @@ extension QueryExpression where QueryValue: _OptionalPromotable<String?> {
   ///
   /// - Parameter collation: A collating sequence.
   /// - Returns: An expression that is compared using the given collating sequence.
-  public func collate(_ collation: some Collation) -> some QueryExpression<QueryValue> {
-    SQLQueryExpression("\(self) COLLATE \(collation)")
+  public func collate(_ collation: some Collation) -> some _ComputedExpression<QueryValue> {
+    _computed(SQLQueryExpression("\(self) COLLATE \(collation)"))
   }
 }
 

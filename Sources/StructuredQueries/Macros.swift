@@ -337,30 +337,36 @@ public macro _Draft<T>(_ primaryTable: T.Type) =
 public macro ColumnCheck<T>(_ type: T.Type) =
   #externalMacro(module: "StructuredQueriesMacros", type: "ColumnCheckFailMacro")
 
-@_documentation(visibility: private)
-@attached(peer)
-public macro ColumnCheck<T: Codable>(_ type: T.Type) =
-  #externalMacro(module: "StructuredQueriesMacros", type: "ColumnCheckFailJSONMacro")
+#if !hasFeature(Embedded)
+  @_documentation(visibility: private)
+  @attached(peer)
+  public macro ColumnCheck<T: Codable>(_ type: T.Type) =
+    #externalMacro(module: "StructuredQueriesMacros", type: "ColumnCheckFailJSONMacro")
+#endif
 
 @_documentation(visibility: private)
 @attached(peer)
 public macro ColumnCheck<T: QueryBindable>(_ type: T.Type) =
   #externalMacro(module: "StructuredQueriesMacros", type: "ColumnCheckPassMacro")
 
-@_documentation(visibility: private)
-@attached(peer)
-public macro ColumnCheck<T: QueryBindable & Codable>(_ type: T.Type) =
-  #externalMacro(module: "StructuredQueriesMacros", type: "ColumnCheckPassMacro")
+#if !hasFeature(Embedded)
+  @_documentation(visibility: private)
+  @attached(peer)
+  public macro ColumnCheck<T: QueryBindable & Codable>(_ type: T.Type) =
+    #externalMacro(module: "StructuredQueriesMacros", type: "ColumnCheckPassMacro")
+#endif
 
 @_documentation(visibility: private)
 @attached(peer)
 public macro ColumnCheck<T: Table>(_ type: T.Type) =
   #externalMacro(module: "StructuredQueriesMacros", type: "ColumnCheckGroupMacro")
 
-@_documentation(visibility: private)
-@attached(peer)
-public macro ColumnCheck<T: Table & Codable>(_ type: T.Type) =
-  #externalMacro(module: "StructuredQueriesMacros", type: "ColumnCheckGroupMacro")
+#if !hasFeature(Embedded)
+  @_documentation(visibility: private)
+  @attached(peer)
+  public macro ColumnCheck<T: Table & Codable>(_ type: T.Type) =
+    #externalMacro(module: "StructuredQueriesMacros", type: "ColumnCheckGroupMacro")
+#endif
 
 @_documentation(visibility: private)
 @attached(peer)
@@ -383,11 +389,13 @@ public macro ColumnCheck<T: RawRepresentable>(_ type: T.Type) =
   #externalMacro(module: "StructuredQueriesMacros", type: "ColumnCheckFailRawRepresentableMacro")
 where T.RawValue: QueryBindable
 
-@_documentation(visibility: private)
-@attached(peer)
-public macro ColumnCheck<T: RawRepresentable & Codable>(_ type: T.Type) =
-  #externalMacro(module: "StructuredQueriesMacros", type: "ColumnCheckFailRawRepresentableMacro")
-where T.RawValue: QueryBindable
+#if !hasFeature(Embedded)
+  @_documentation(visibility: private)
+  @attached(peer)
+  public macro ColumnCheck<T: RawRepresentable & Codable>(_ type: T.Type) =
+    #externalMacro(module: "StructuredQueriesMacros", type: "ColumnCheckFailRawRepresentableMacro")
+  where T.RawValue: QueryBindable
+#endif
 
 @_documentation(visibility: private)
 @attached(peer)
@@ -395,11 +403,13 @@ public macro ColumnCheck<T: QueryBindable & RawRepresentable>(_ type: T.Type) =
   #externalMacro(module: "StructuredQueriesMacros", type: "ColumnCheckPassMacro")
 where T.RawValue: QueryBindable
 
-@_documentation(visibility: private)
-@attached(peer)
-public macro ColumnCheck<T: QueryBindable & RawRepresentable & Codable>(_ type: T.Type) =
-  #externalMacro(module: "StructuredQueriesMacros", type: "ColumnCheckPassMacro")
-where T.RawValue: QueryBindable
+#if !hasFeature(Embedded)
+  @_documentation(visibility: private)
+  @attached(peer)
+  public macro ColumnCheck<T: QueryBindable & RawRepresentable & Codable>(_ type: T.Type) =
+    #externalMacro(module: "StructuredQueriesMacros", type: "ColumnCheckPassMacro")
+  where T.RawValue: QueryBindable
+#endif
 
 @_documentation(visibility: private)
 @attached(peer)
@@ -407,11 +417,13 @@ public macro ColumnCheck<T: StructuredQueriesCore._OptionalProtocol>(_ type: T.T
   #externalMacro(module: "StructuredQueriesMacros", type: "ColumnCheckFailRawRepresentableMacro")
 where T.Wrapped: RawRepresentable, T.Wrapped.RawValue: QueryBindable
 
-@_documentation(visibility: private)
-@attached(peer)
-public macro ColumnCheck<T: StructuredQueriesCore._OptionalProtocol & Codable>(_ type: T.Type) =
-  #externalMacro(module: "StructuredQueriesMacros", type: "ColumnCheckFailRawRepresentableMacro")
-where T.Wrapped: RawRepresentable, T.Wrapped.RawValue: QueryBindable
+#if !hasFeature(Embedded)
+  @_documentation(visibility: private)
+  @attached(peer)
+  public macro ColumnCheck<T: StructuredQueriesCore._OptionalProtocol & Codable>(_ type: T.Type) =
+    #externalMacro(module: "StructuredQueriesMacros", type: "ColumnCheckFailRawRepresentableMacro")
+  where T.Wrapped: RawRepresentable, T.Wrapped.RawValue: QueryBindable
+#endif
 
 @_documentation(visibility: private)
 @attached(peer)
@@ -421,13 +433,15 @@ public macro ColumnCheck<T: StructuredQueriesCore._OptionalProtocol & QueryBinda
   #externalMacro(module: "StructuredQueriesMacros", type: "ColumnCheckPassMacro")
 where T.Wrapped: RawRepresentable, T.Wrapped.RawValue: QueryBindable
 
-@_documentation(visibility: private)
-@attached(peer)
-public macro ColumnCheck<T: StructuredQueriesCore._OptionalProtocol & QueryBindable & Codable>(
-  _ type: T.Type
-) =
-  #externalMacro(module: "StructuredQueriesMacros", type: "ColumnCheckPassMacro")
-where T.Wrapped: RawRepresentable, T.Wrapped.RawValue: QueryBindable
+#if !hasFeature(Embedded)
+  @_documentation(visibility: private)
+  @attached(peer)
+  public macro ColumnCheck<T: StructuredQueriesCore._OptionalProtocol & QueryBindable & Codable>(
+    _ type: T.Type
+  ) =
+    #externalMacro(module: "StructuredQueriesMacros", type: "ColumnCheckPassMacro")
+  where T.Wrapped: RawRepresentable, T.Wrapped.RawValue: QueryBindable
+#endif
 
 @_documentation(visibility: private)
 @attached(peer)

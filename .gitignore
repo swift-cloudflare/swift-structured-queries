@@ -7,3 +7,5 @@ DerivedData/
 .netrc
 Package.resolved
 *.sqlite
+
+/Tests/Embedded/.build

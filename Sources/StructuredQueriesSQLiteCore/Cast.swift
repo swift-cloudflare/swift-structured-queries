@@ -3,7 +3,7 @@ public import StructuredQueriesCore
 extension QueryExpression where QueryValue: QueryBindable {
   public func cast<Other: SQLiteType>(
     as _: Other.Type = Other.self
-  ) -> some QueryExpression<Other> {
+  ) -> some _ComputedExpression<Other> {
     Cast(base: self)
   }
 }
@@ -11,7 +11,7 @@ extension QueryExpression where QueryValue: QueryBindable {
 extension QueryExpression where QueryValue: QueryBindable & _OptionalProtocol {
   public func cast<Other: _OptionalPromotable & SQLiteType>(
     as _: Other.Type = Other.self
-  ) -> some QueryExpression<Other._Optionalized>
+  ) -> some _ComputedExpression<Other._Optionalized>
   where Other._Optionalized: SQLiteType {
     Cast(base: self)
   }
@@ -21,7 +21,7 @@ extension QueryExpression where QueryValue: QueryBindable & _OptionalProtocol {
   )
   public func cast<Other: SQLiteType>(
     as _: Other.Type = Other.self
-  ) -> some QueryExpression<Other> {
+  ) -> some _ComputedExpression<Other> {
     Cast(base: self)
   }
 }
@@ -82,16 +82,24 @@ extension String: SQLiteType {
   public static var typeAffinity: SQLiteTypeAffinity { .text }
 }
 
-extension [UInt8]: SQLiteType {
-  public static var typeAffinity: SQLiteTypeAffinity { .blob }
-}
+#if !hasFeature(Embedded)
+  extension [UInt8]: SQLiteType {
+    public static var typeAffinity: SQLiteTypeAffinity { .blob }
+  }
+#else
+  extension Array: SQLiteType where Element: _Byte {
+    public static var typeAffinity: SQLiteTypeAffinity { .blob }
+  }
+#endif
 
 extension Optional: SQLiteType where Wrapped: SQLiteType {
   public static var typeAffinity: SQLiteTypeAffinity { Wrapped.typeAffinity }
 }
 
-private struct Cast<QueryValue: SQLiteType, Base: QueryExpression>: QueryExpression {
+@usableFromInline
+struct Cast<QueryValue: SQLiteType, Base: QueryExpression>: QueryExpression {
   let base: Base
+  @usableFromInline
   var queryFragment: QueryFragment {
     "CAST(\(base.queryFragment) AS \(QueryValue.typeAffinity.rawValue))"
   }
@@ -101,11 +109,13 @@ extension RawRepresentable where RawValue: SQLiteType {
   public static var typeAffinity: SQLiteTypeAffinity { RawValue.typeAffinity }
 }
 
-extension _CodableJSONRepresentation: SQLiteType {
-  public static var typeAffinity: SQLiteTypeAffinity {
-    .text
+#if !hasFeature(Embedded)
+  extension _CodableJSONRepresentation: SQLiteType {
+    public static var typeAffinity: SQLiteTypeAffinity {
+      .text
+    }
   }
-}
+#endif
 
 #if Tagged
   public import Tagged
@@ -115,4 +125,8 @@ extension _CodableJSONRepresentation: SQLiteType {
       RawValue.typeAffinity
     }
   }
+#endif
+
+#if hasFeature(Embedded)
+  extension Cast: _ComputedExpression {}
 #endif

@@ -1,40 +1,44 @@
 extension Table {
-  /// A where clause filtered by a Boolean key path.
-  ///
-  /// ```swift
-  /// @Table
-  /// struct User {
-  ///   let id: Int
-  ///   var email: String
-  ///   var isAdmin = false
-  /// }
-  ///
-  /// User.where(\.isAdmin)
-  /// // WHERE "users"."isAdmin"
-  /// ```
-  ///
-  /// See <doc:WhereClauses> for more.
-  ///
-  /// - Parameter keyPath: A key path to a Boolean expression to filter by.
-  /// - Returns: A `WHERE` clause.
-  public static func `where`(
-    _ keyPath: KeyPath<TableColumns, some QueryExpression<some _OptionalPromotable<Bool?>>>
-  ) -> Where<Self> {
-    Where(predicates: [columns[keyPath: keyPath].queryFragment])
-  }
+  #if !hasFeature(Embedded)
+    /// A where clause filtered by a Boolean key path.
+    ///
+    /// ```swift
+    /// @Table
+    /// struct User {
+    ///   let id: Int
+    ///   var email: String
+    ///   var isAdmin = false
+    /// }
+    ///
+    /// User.where(\.isAdmin)
+    /// // WHERE "users"."isAdmin"
+    /// ```
+    ///
+    /// See <doc:WhereClauses> for more.
+    ///
+    /// - Parameter keyPath: A key path to a Boolean expression to filter by.
+    /// - Returns: A `WHERE` clause.
+    public static func `where`(
+      _ keyPath: KeyPath<TableColumns, some QueryExpression<some _OptionalPromotable<Bool?>>>
+    ) -> Where<Self> {
+      Where(predicates: [columns[keyPath: keyPath].queryFragment])
+    }
+  #endif
 
-  /// A where clause filtered by a predicate expression.
-  ///
-  /// See <doc:WhereClauses> for more.
-  ///
-  /// - Parameter predicate: A predicate used to generate the `WHERE` clause.
-  /// - Returns: A `WHERE` clause.
-  @_disfavoredOverload
-  public static func `where`(
-    _ predicate: (TableColumns) -> some QueryExpression<some _OptionalPromotable<Bool?>>
-  ) -> Where<Self> {
-    Where(predicates: [predicate(columns).queryFragment])
-  }
+  #if !hasFeature(Embedded)
+    /// A where clause filtered by a predicate expression.
+    ///
+    /// See <doc:WhereClauses> for more.
+    ///
+    /// - Parameter predicate: A predicate used to generate the `WHERE` clause.
+    /// - Returns: A `WHERE` clause.
+    @_disfavoredOverload
+    public static func `where`(
+      _ predicate: (TableColumns) -> some QueryExpression<some _OptionalPromotable<Bool?>>
+    ) -> Where<Self> {
+      Where(predicates: [predicate(columns).queryFragment])
+    }
+  #endif
 
   /// A where clause filtered by a predicate expression.
   ///
@@ -70,26 +74,28 @@ public struct Where<From: Table>: Sendable {
   }
 
   #if compiler(>=6.1)
-    public static subscript(dynamicMember keyPath: KeyPath<From.Type, Self>) -> Self {
-      From.self[keyPath: keyPath]
-    }
+    #if !hasFeature(Embedded)
+      public static subscript(dynamicMember keyPath: KeyPath<From.Type, Self>) -> Self {
+        From.self[keyPath: keyPath]
+      }
 
-    public subscript<each C: QueryRepresentable, each J: Table>(
-      dynamicMember keyPath: KeyPath<From.Type, Select<(repeat each C), From, (repeat each J)>>
-    ) -> Select<(repeat each C), From, (repeat each J)> {
-      self + From.self[keyPath: keyPath]
-    }
+      public subscript<each C: QueryRepresentable, each J: Table>(
+        dynamicMember keyPath: KeyPath<From.Type, Select<(repeat each C), From, (repeat each J)>>
+      ) -> Select<(repeat each C), From, (repeat each J)> {
+        self + From.self[keyPath: keyPath]
+      }
 
-    public subscript(dynamicMember keyPath: KeyPath<From.Type, Self>) -> Self {
-      self + From.self[keyPath: keyPath]
-    }
+      public subscript(dynamicMember keyPath: KeyPath<From.Type, Self>) -> Self {
+        self + From.self[keyPath: keyPath]
+      }
 
-    public subscript(
-      dynamicMember keyPath: KeyPath<From.SourceTable.Type, Where<From.SourceTable>>
-    ) -> Self
-    where From: TableDraft {
-      self + unsafeBitCast(From.SourceTable.self[keyPath: keyPath], to: Self.self)
-    }
+      public subscript(
+        dynamicMember keyPath: KeyPath<From.SourceTable.Type, Where<From.SourceTable>>
+      ) -> Self
+      where From: TableDraft {
+        self + unsafeBitCast(From.SourceTable.self[keyPath: keyPath], to: Self.self)
+      }
+    #endif
   #endif
 }
 
@@ -113,42 +119,48 @@ extension Where: SelectStatement {
     _SelectClauses(isEmpty: scope == .empty, where: predicates)
   }
 
-  /// A select statement for a column of the filtered table.
-  ///
-  /// - Parameter selection: A key path to a column to select.
-  /// - Returns: A select statement that selects the given column.
-  public func select<C: QueryExpression>(
-    _ selection: KeyPath<From.TableColumns, C>
-  ) -> Select<C.QueryValue, From, ()>
-  where C.QueryValue: QueryRepresentable {
-    asSelect().select(selection)
-  }
+  #if !hasFeature(Embedded)
+    /// A select statement for a column of the filtered table.
+    ///
+    /// - Parameter selection: A key path to a column to select.
+    /// - Returns: A select statement that selects the given column.
+    public func select<C: QueryExpression>(
+      _ selection: KeyPath<From.TableColumns, C>
+    ) -> Select<C.QueryValue, From, ()>
+    where C.QueryValue: QueryRepresentable {
+      asSelect().select(selection)
+    }
+  #endif
 
-  /// A select statement for a column of the filtered table.
-  ///
-  /// - Parameter selection: A closure that selects a result column from the filtered table.
-  /// - Returns: A select statement that selects the given column.
-  public func select<C: QueryExpression>(
-    _ selection: (From.TableColumns) -> C
-  ) -> Select<C.QueryValue, From, ()>
-  where C.QueryValue: QueryRepresentable {
-    asSelect().select(selection)
-  }
+  #if !hasFeature(Embedded)
+    /// A select statement for a column of the filtered table.
+    ///
+    /// - Parameter selection: A closure that selects a result column from the filtered table.
+    /// - Returns: A select statement that selects the given column.
+    public func select<C: QueryExpression>(
+      _ selection: (From.TableColumns) -> C
+    ) -> Select<C.QueryValue, From, ()>
+    where C.QueryValue: QueryRepresentable {
+      asSelect().select(selection)
+    }
+  #endif
 
-  /// A select statement for columns of the filtered table.
-  ///
-  /// - Parameter selection: A closure that selects result columns from the filtered table.
-  /// - Returns: A select statement that selects the given columns.
-  public func select<C1: QueryExpression, C2: QueryExpression, each C3: QueryExpression>(
-    _ selection: (From.TableColumns) -> (C1, C2, repeat each C3)
-  ) -> Select<(C1.QueryValue, C2.QueryValue, repeat (each C3).QueryValue), From, ()>
-  where
-    C1.QueryValue: QueryRepresentable,
-    C2.QueryValue: QueryRepresentable,
-    repeat (each C3).QueryValue: QueryRepresentable
-  {
-    asSelect().select(selection)
-  }
+  #if !hasFeature(Embedded)
+    /// A select statement for columns of the filtered table.
+    ///
+    /// - Parameter selection: A closure that selects result columns from the filtered table.
+    /// - Returns: A select statement that selects the given columns.
+    public func select<C1: QueryExpression, C2: QueryExpression, each C3: QueryExpression>(
+      _ selection: (From.TableColumns) -> (C1, C2, repeat each C3)
+    ) -> Select<(C1.QueryValue, C2.QueryValue, repeat (each C3).QueryValue), From, ()>
+    where
+      C1.QueryValue: QueryRepresentable,
+      C2.QueryValue: QueryRepresentable,
+      repeat (each C3).QueryValue: QueryRepresentable
+    {
+      asSelect().select(selection)
+    }
+  #endif
 
   /// A distinct select statement for the filtered table.
   ///
@@ -158,170 +170,174 @@ extension Where: SelectStatement {
     asSelect().distinct(isDistinct)
   }
 
-  /// A select statement for the filtered table joined to another table.
-  ///
-  /// - Parameters:
-  ///   - other: A select statement for another table.
-  ///   - constraint: The constraint describing the join.
-  /// - Returns: A select statement that joins the given table.
-  public func join<each C: QueryRepresentable, F: Table, each J: Table>(
-    _ other: any SelectStatement<(repeat each C), F, (repeat each J)>,
-    on constraint: (
-      (From.TableColumns, F.TableColumns, repeat (each J).TableColumns)
-    ) -> some QueryExpression<Bool>
-  ) -> Select<(repeat each C), From, (F, repeat each J)> {
-    asSelect().join(other, on: constraint)
-  }
+  #if !hasFeature(Embedded)
+    /// A select statement for the filtered table joined to another table.
+    ///
+    /// - Parameters:
+    ///   - other: A select statement for another table.
+    ///   - constraint: The constraint describing the join.
+    /// - Returns: A select statement that joins the given table.
+    public func join<each C: QueryRepresentable, F: Table, each J: Table>(
+      _ other: any SelectStatement<(repeat each C), F, (repeat each J)>,
+      on constraint: (
+        (From.TableColumns, F.TableColumns, repeat (each J).TableColumns)
+      ) -> some QueryExpression<Bool>
+    ) -> Select<(repeat each C), From, (F, repeat each J)> {
+      asSelect().join(other, on: constraint)
+    }
 
-  // NB: Optimization
-  /// A select statement for the filtered table joined to another table.
-  ///
-  /// - Parameters:
-  ///   - other: A select statement for another table.
-  ///   - constraint: The constraint describing the join.
-  /// - Returns: A select statement that joins the given table.
-  @_documentation(visibility: private)
-  public func join<each C: QueryRepresentable, F: Table>(
-    _ other: any SelectStatement<(repeat each C), F, ()>,
-    on constraint: ((From.TableColumns, F.TableColumns)) -> some QueryExpression<Bool>
-  ) -> Select<(repeat each C), From, F> {
-    asSelect().join(other, on: constraint)
-  }
+    // NB: Optimization
+    /// A select statement for the filtered table joined to another table.
+    ///
+    /// - Parameters:
+    ///   - other: A select statement for another table.
+    ///   - constraint: The constraint describing the join.
+    /// - Returns: A select statement that joins the given table.
+    @_documentation(visibility: private)
+    public func join<each C: QueryRepresentable, F: Table>(
+      _ other: any SelectStatement<(repeat each C), F, ()>,
+      on constraint: ((From.TableColumns, F.TableColumns)) -> some QueryExpression<Bool>
+    ) -> Select<(repeat each C), From, F> {
+      asSelect().join(other, on: constraint)
+    }
 
-  /// A select statement for the filtered table left-joined to another table.
-  ///
-  /// - Parameters:
-  ///   - other: A select statement for another table.
-  ///   - constraint: The constraint describing the join.
-  /// - Returns: A select statement that left-joins the given table.
-  public func leftJoin<each C: QueryRepresentable, F: Table, each J: Table>(
-    _ other: any SelectStatement<(repeat each C), F, (repeat each J)>,
-    on constraint: (
-      (From.TableColumns, F.TableColumns, repeat (each J).TableColumns)
-    ) -> some QueryExpression<Bool>
-  ) -> Select<
-    (repeat (each C)._Optionalized),
-    From,
-    (F._Optionalized, repeat (each J)._Optionalized)
-  > {
-    let joined = asSelect().leftJoin(other, on: constraint)
-    return joined
-  }
+    /// A select statement for the filtered table left-joined to another table.
+    ///
+    /// - Parameters:
+    ///   - other: A select statement for another table.
+    ///   - constraint: The constraint describing the join.
+    /// - Returns: A select statement that left-joins the given table.
+    public func leftJoin<each C: QueryRepresentable, F: Table, each J: Table>(
+      _ other: any SelectStatement<(repeat each C), F, (repeat each J)>,
+      on constraint: (
+        (From.TableColumns, F.TableColumns, repeat (each J).TableColumns)
+      ) -> some QueryExpression<Bool>
+    ) -> Select<
+      (repeat (each C)._Optionalized),
+      From,
+      (F._Optionalized, repeat (each J)._Optionalized)
+    > {
+      let joined = asSelect().leftJoin(other, on: constraint)
+      return joined
+    }
 
-  // NB: Optimization
-  /// A select statement for the filtered table left-joined to another table.
-  ///
-  /// - Parameters:
-  ///   - other: A select statement for another table.
-  ///   - constraint: The constraint describing the join.
-  /// - Returns: A select statement that left-joins the given table.
-  @_documentation(visibility: private)
-  public func leftJoin<each C: QueryRepresentable, F: Table>(
-    _ other: any SelectStatement<(repeat each C), F, ()>,
-    on constraint: ((From.TableColumns, F.TableColumns)) -> some QueryExpression<Bool>
-  ) -> Select<(repeat (each C)._Optionalized), From, F._Optionalized> {
-    asSelect().leftJoin(other, on: constraint)
-  }
+    // NB: Optimization
+    /// A select statement for the filtered table left-joined to another table.
+    ///
+    /// - Parameters:
+    ///   - other: A select statement for another table.
+    ///   - constraint: The constraint describing the join.
+    /// - Returns: A select statement that left-joins the given table.
+    @_documentation(visibility: private)
+    public func leftJoin<each C: QueryRepresentable, F: Table>(
+      _ other: any SelectStatement<(repeat each C), F, ()>,
+      on constraint: ((From.TableColumns, F.TableColumns)) -> some QueryExpression<Bool>
+    ) -> Select<(repeat (each C)._Optionalized), From, F._Optionalized> {
+      asSelect().leftJoin(other, on: constraint)
+    }
 
-  /// A select statement for the filtered table right-joined to another table.
-  ///
-  /// - Parameters:
-  ///   - other: A select statement for another table.
-  ///   - constraint: The constraint describing the join.
-  /// - Returns: A select statement that right-joins the given table.
-  public func rightJoin<each C: QueryRepresentable, F: Table, each J: Table>(
-    _ other: any SelectStatement<(repeat each C), F, (repeat each J)>,
-    on constraint: (
-      (From.TableColumns, F.TableColumns, repeat (each J).TableColumns)
-    ) -> some QueryExpression<Bool>
-  ) -> Select<(repeat each C), From._Optionalized, (F, repeat each J)> {
-    let joined = asSelect().rightJoin(other, on: constraint)
-    return joined
-  }
+    /// A select statement for the filtered table right-joined to another table.
+    ///
+    /// - Parameters:
+    ///   - other: A select statement for another table.
+    ///   - constraint: The constraint describing the join.
+    /// - Returns: A select statement that right-joins the given table.
+    public func rightJoin<each C: QueryRepresentable, F: Table, each J: Table>(
+      _ other: any SelectStatement<(repeat each C), F, (repeat each J)>,
+      on constraint: (
+        (From.TableColumns, F.TableColumns, repeat (each J).TableColumns)
+      ) -> some QueryExpression<Bool>
+    ) -> Select<(repeat each C), From._Optionalized, (F, repeat each J)> {
+      let joined = asSelect().rightJoin(other, on: constraint)
+      return joined
+    }
 
-  // NB: Optimization
-  /// A select statement for the filtered table right-joined to another table.
-  ///
-  /// - Parameters:
-  ///   - other: A select statement for another table.
-  ///   - constraint: The constraint describing the join.
-  /// - Returns: A select statement that right-joins the given table.
-  @_documentation(visibility: private)
-  public func rightJoin<each C: QueryRepresentable, F: Table>(
-    _ other: any SelectStatement<(repeat each C), F, ()>,
-    on constraint: ((From.TableColumns, F.TableColumns)) -> some QueryExpression<Bool>
-  ) -> Select<(repeat each C), From._Optionalized, F> {
-    asSelect().rightJoin(other, on: constraint)
-  }
+    // NB: Optimization
+    /// A select statement for the filtered table right-joined to another table.
+    ///
+    /// - Parameters:
+    ///   - other: A select statement for another table.
+    ///   - constraint: The constraint describing the join.
+    /// - Returns: A select statement that right-joins the given table.
+    @_documentation(visibility: private)
+    public func rightJoin<each C: QueryRepresentable, F: Table>(
+      _ other: any SelectStatement<(repeat each C), F, ()>,
+      on constraint: ((From.TableColumns, F.TableColumns)) -> some QueryExpression<Bool>
+    ) -> Select<(repeat each C), From._Optionalized, F> {
+      asSelect().rightJoin(other, on: constraint)
+    }
 
-  /// A select statement for the filtered table full-joined to another table.
-  ///
-  /// - Parameters:
-  ///   - other: A select statement for another table.
-  ///   - constraint: The constraint describing the join.
-  /// - Returns: A select statement that full-joins the given table.
-  public func fullJoin<each C: QueryRepresentable, F: Table, each J: Table>(
-    _ other: any SelectStatement<(repeat each C), F, (repeat each J)>,
-    on constraint: (
-      (From.TableColumns, F.TableColumns, repeat (each J).TableColumns)
-    ) -> some QueryExpression<Bool>
-  ) -> Select<
-    (repeat (each C)._Optionalized),
-    From._Optionalized,
-    (F._Optionalized, repeat (each J)._Optionalized)
-  > {
-    let joined = asSelect().fullJoin(other, on: constraint)
-    return joined
-  }
+    /// A select statement for the filtered table full-joined to another table.
+    ///
+    /// - Parameters:
+    ///   - other: A select statement for another table.
+    ///   - constraint: The constraint describing the join.
+    /// - Returns: A select statement that full-joins the given table.
+    public func fullJoin<each C: QueryRepresentable, F: Table, each J: Table>(
+      _ other: any SelectStatement<(repeat each C), F, (repeat each J)>,
+      on constraint: (
+        (From.TableColumns, F.TableColumns, repeat (each J).TableColumns)
+      ) -> some QueryExpression<Bool>
+    ) -> Select<
+      (repeat (each C)._Optionalized),
+      From._Optionalized,
+      (F._Optionalized, repeat (each J)._Optionalized)
+    > {
+      let joined = asSelect().fullJoin(other, on: constraint)
+      return joined
+    }
 
-  // NB: Optimization
-  /// A select statement for the filtered table full-joined to another table.
-  ///
-  /// - Parameters:
-  ///   - other: A select statement for another table.
-  ///   - constraint: The constraint describing the join.
-  /// - Returns: A select statement that full-joins the given table.
-  @_documentation(visibility: private)
-  public func fullJoin<each C: QueryRepresentable, F: Table>(
-    _ other: any SelectStatement<(repeat each C), F, ()>,
-    on constraint: ((From.TableColumns, F.TableColumns)) -> some QueryExpression<Bool>
-  ) -> Select<(repeat (each C)._Optionalized), From._Optionalized, F._Optionalized> {
-    asSelect().fullJoin(other, on: constraint)
-  }
+    // NB: Optimization
+    /// A select statement for the filtered table full-joined to another table.
+    ///
+    /// - Parameters:
+    ///   - other: A select statement for another table.
+    ///   - constraint: The constraint describing the join.
+    /// - Returns: A select statement that full-joins the given table.
+    @_documentation(visibility: private)
+    public func fullJoin<each C: QueryRepresentable, F: Table>(
+      _ other: any SelectStatement<(repeat each C), F, ()>,
+      on constraint: ((From.TableColumns, F.TableColumns)) -> some QueryExpression<Bool>
+    ) -> Select<(repeat (each C)._Optionalized), From._Optionalized, F._Optionalized> {
+      asSelect().fullJoin(other, on: constraint)
+    }
 
-  /// Adds a condition to a where clause.
-  ///
-  /// ```swift
-  /// extension Reminder {
-  ///   static let flagged = Self.where(\.isFlagged)
-  /// }
-  ///
-  /// Reminder.flagged.where(\.isCompleted)
-  /// // WHERE "reminders"."isFlagged" AND "reminders"."isCompleted"
-  /// ```
-  ///
-  /// - Parameter keyPath: A key path to a Boolean expression to filter by.
-  /// - Returns: A where clause with the added predicate.
-  public func `where`(
-    _ keyPath: KeyPath<From.TableColumns, some QueryExpression<some _OptionalPromotable<Bool?>>>
-  ) -> Self {
-    var `where` = self
-    `where`.predicates.append(From.columns[keyPath: keyPath].queryFragment)
-    return `where`
-  }
+    /// Adds a condition to a where clause.
+    ///
+    /// ```swift
+    /// extension Reminder {
+    ///   static let flagged = Self.where(\.isFlagged)
+    /// }
+    ///
+    /// Reminder.flagged.where(\.isCompleted)
+    /// // WHERE "reminders"."isFlagged" AND "reminders"."isCompleted"
+    /// ```
+    ///
+    /// - Parameter keyPath: A key path to a Boolean expression to filter by.
+    /// - Returns: A where clause with the added predicate.
+    public func `where`(
+      _ keyPath: KeyPath<From.TableColumns, some QueryExpression<some _OptionalPromotable<Bool?>>>
+    ) -> Self {
+      var `where` = self
+      `where`.predicates.append(From.columns[keyPath: keyPath].queryFragment)
+      return `where`
+    }
+  #endif
 
-  /// Adds a condition to a where clause.
-  ///
-  /// - Parameter predicate: A predicate to add.
-  /// - Returns: A where clause with the added predicate.
-  @_disfavoredOverload
-  public func `where`(
-    _ predicate: (From.TableColumns) -> some QueryExpression<some _OptionalPromotable<Bool?>>
-  ) -> Self {
-    var `where` = self
-    `where`.predicates.append(predicate(From.columns).queryFragment)
-    return `where`
-  }
+  #if !hasFeature(Embedded)
+    /// Adds a condition to a where clause.
+    ///
+    /// - Parameter predicate: A predicate to add.
+    /// - Returns: A where clause with the added predicate.
+    @_disfavoredOverload
+    public func `where`(
+      _ predicate: (From.TableColumns) -> some QueryExpression<some _OptionalPromotable<Bool?>>
+    ) -> Self {
+      var `where` = self
+      `where`.predicates.append(predicate(From.columns).queryFragment)
+      return `where`
+    }
+  #endif
 
   /// Adds a condition to a where clause.
   ///
@@ -410,19 +426,23 @@ extension Where: SelectStatement {
     return `where`
   }
 
-  /// A select statement for the filtered table grouped by the given column.
-  public func group<C: QueryExpression>(
-    by grouping: (From.TableColumns) -> C
-  ) -> Select<(), From, ()> {
-    asSelect().group(by: grouping)
-  }
+  #if !hasFeature(Embedded)
+    /// A select statement for the filtered table grouped by the given column.
+    public func group<C: QueryExpression>(
+      by grouping: (From.TableColumns) -> C
+    ) -> Select<(), From, ()> {
+      asSelect().group(by: grouping)
+    }
+  #endif
 
-  /// A select statement for the filtered table grouped by the given columns.
-  public func group<C1: QueryExpression, C2: QueryExpression, each C3: QueryExpression>(
-    by grouping: (From.TableColumns) -> (C1, C2, repeat each C3)
-  ) -> SelectOf<From> {
-    asSelect().group(by: grouping)
-  }
+  #if !hasFeature(Embedded)
+    /// A select statement for the filtered table grouped by the given columns.
+    public func group<C1: QueryExpression, C2: QueryExpression, each C3: QueryExpression>(
+      by grouping: (From.TableColumns) -> (C1, C2, repeat each C3)
+    ) -> SelectOf<From> {
+      asSelect().group(by: grouping)
+    }
+  #endif
 
   /// A select statement for the filtered table with the given `HAVING` clause.
   public func having(
@@ -431,15 +451,17 @@ extension Where: SelectStatement {
     asSelect().having(predicate)
   }
 
-  /// A select statement for the filtered table ordered by the given column.
-  ///
-  /// - Parameter ordering: A key path to a column to order by.
-  /// - Returns: A select statement that is ordered by the given column.
-  public func order(
-    by ordering: KeyPath<From.TableColumns, some QueryExpression>
-  ) -> SelectOf<From> {
-    asSelect().order(by: ordering)
-  }
+  #if !hasFeature(Embedded)
+    /// A select statement for the filtered table ordered by the given column.
+    ///
+    /// - Parameter ordering: A key path to a column to order by.
+    /// - Returns: A select statement that is ordered by the given column.
+    public func order(
+      by ordering: KeyPath<From.TableColumns, some QueryExpression>
+    ) -> SelectOf<From> {
+      asSelect().order(by: ordering)
+    }
+  #endif
 
   /// A select statement for the filtered table grouped by the given columns.
   ///

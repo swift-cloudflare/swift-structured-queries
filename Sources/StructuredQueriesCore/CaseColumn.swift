@@ -230,7 +230,7 @@
       get { SQLQueryExpression(Base.columns[keyPath: keyPath].queryFragment) }
       set {
         let group = Base.columns[keyPath: keyPath]
-        let writableNames = Set(group._writableColumns.map(\.name))
+        let writableNames = Set(group._writableColumns.map { $0.name })
         for (column, value) in zip(group._allColumns, newValue._allColumns)
         where writableNames.contains(column.name) {
           updates.append((column.name, value.queryFragment))
@@ -320,7 +320,7 @@
       get { SQLQueryExpression(group[dynamicMember: keyPath].queryFragment) }
       set {
         let caseGroup = group[dynamicMember: keyPath]
-        let writableNames = Set(caseGroup._writableColumns.map(\.name))
+        let writableNames = Set(caseGroup._writableColumns.map { $0.name })
         for (column, value) in zip(caseGroup._allColumns, newValue._allColumns)
         where writableNames.contains(column.name) {
           updates.append((column.name, value.queryFragment))

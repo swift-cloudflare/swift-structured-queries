@@ -8,6 +8,12 @@ public protocol Statement<QueryValue>: QueryExpression {
 
   /// A fragment representing the full query of this statement.
   var query: QueryFragment { get }
+
+  #if hasFeature(Embedded)
+    // Elsewhere this is a protocol of its own, but Embedded Swift cannot cast to protocols.
+    /// Whether SQLite would read the `ON` of an upsert after this statement as a join constraint.
+    var _hasUpsertParsingAmbiguity: Bool { get }
+  #endif
 }
 
 extension Statement {
