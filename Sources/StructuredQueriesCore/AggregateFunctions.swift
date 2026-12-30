@@ -19,7 +19,7 @@ extension QueryExpression where QueryValue: QueryBindable {
   public func count(
     distinct isDistinct: Bool = false,
     filter: (some QueryExpression<Bool>)? = Bool?.none
-  ) -> some QueryExpression<Int> {
+  ) -> some _ComputedExpression<Int> {
     AggregateFunctionExpression(
       "count",
       isDistinct: isDistinct,
@@ -49,7 +49,7 @@ where QueryValue: _OptionalPromotable, QueryValue._Optionalized.Wrapped == Strin
   public func groupConcat(
     _ separator: (some QueryExpression)? = String?.none,
     filter: (some QueryExpression<Bool>)? = Bool?.none
-  ) -> some QueryExpression<String?> {
+  ) -> some _ComputedExpression<String?> {
     AggregateFunctionExpression(
       "group_concat",
       separator.map { [queryFragment, $0.queryFragment] } ?? [queryFragment],
@@ -72,7 +72,7 @@ where QueryValue: _OptionalPromotable, QueryValue._Optionalized.Wrapped == Strin
     _ separator: (some QueryExpression)? = String?.none,
     order: some QueryExpression,
     filter: (some QueryExpression<Bool>)? = Bool?.none
-  ) -> some QueryExpression<String?> {
+  ) -> some _ComputedExpression<String?> {
     AggregateFunctionExpression(
       "group_concat",
       separator.map { [queryFragment, $0.queryFragment] } ?? [queryFragment],
@@ -94,7 +94,7 @@ where QueryValue: _OptionalPromotable, QueryValue._Optionalized.Wrapped == Strin
   public func groupConcat(
     distinct isDistinct: Bool,
     filter: (some QueryExpression<Bool>)? = Bool?.none
-  ) -> some QueryExpression<String?> {
+  ) -> some _ComputedExpression<String?> {
     AggregateFunctionExpression(
       "group_concat",
       isDistinct: isDistinct,
@@ -118,7 +118,7 @@ where QueryValue: _OptionalPromotable, QueryValue._Optionalized.Wrapped == Strin
     distinct isDistinct: Bool,
     order: some QueryExpression,
     filter: (some QueryExpression<Bool>)? = Bool?.none
-  ) -> some QueryExpression<String?> {
+  ) -> some _ComputedExpression<String?> {
     AggregateFunctionExpression(
       "group_concat",
       isDistinct: isDistinct,
@@ -141,7 +141,7 @@ extension QueryExpression where QueryValue: QueryBindable & _OptionalPromotable 
   /// - Returns: A maximum aggregate of this expression.
   public func max(
     filter: (some QueryExpression<Bool>)? = Bool?.none
-  ) -> some QueryExpression<QueryValue._Optionalized.Wrapped?> {
+  ) -> some _ComputedExpression<QueryValue._Optionalized.Wrapped?> {
     AggregateFunctionExpression("max", [queryFragment], filter: filter?.queryFragment)
   }
 
@@ -156,7 +156,7 @@ extension QueryExpression where QueryValue: QueryBindable & _OptionalPromotable 
   /// - Returns: A minimum aggregate of this expression.
   public func min(
     filter: (some QueryExpression<Bool>)? = Bool?.none
-  ) -> some QueryExpression<QueryValue._Optionalized.Wrapped?> {
+  ) -> some _ComputedExpression<QueryValue._Optionalized.Wrapped?> {
     AggregateFunctionExpression("min", [queryFragment], filter: filter?.queryFragment)
   }
 }
@@ -178,7 +178,7 @@ where QueryValue: _OptionalPromotable, QueryValue._Optionalized.Wrapped: Numeric
   public func avg(
     distinct isDistinct: Bool = false,
     filter: (some QueryExpression<Bool>)? = Bool?.none
-  ) -> some QueryExpression<Double?> {
+  ) -> some _ComputedExpression<Double?> {
     AggregateFunctionExpression(
       "avg", isDistinct: isDistinct, [queryFragment], filter: filter?.queryFragment)
   }
@@ -227,7 +227,7 @@ where QueryValue: _OptionalPromotable, QueryValue._Optionalized.Wrapped: Numeric
   public func total(
     distinct isDistinct: Bool = false,
     filter: (some QueryExpression<Bool>)? = Bool?.none
-  ) -> some QueryExpression<Double> {
+  ) -> some _ComputedExpression<Double> {
     AggregateFunctionExpression<Double>(
       "total",
       isDistinct: isDistinct,
@@ -262,21 +262,23 @@ public struct AggregateFunctionExpression<QueryValue>: QueryExpression, Sendable
   var order: QueryFragment?
   var filter: QueryFragment?
 
-  public init<each Argument: QueryExpression>(
-    _ name: String,
-    distinct isDistinct: Bool = false,
-    _ arguments: repeat each Argument,
-    order: (some QueryExpression)? = Bool?.none,
-    filter: (some QueryExpression<Bool>)? = Bool?.none
-  ) {
-    self.init(
-      QueryFragment(quote: name),
-      isDistinct: isDistinct,
-      Array(repeat each arguments),
-      order: order?.queryFragment,
-      filter: filter?.queryFragment
-    )
-  }
+  #if !hasFeature(Embedded)
+    public init<each Argument: QueryExpression>(
+      _ name: String,
+      distinct isDistinct: Bool = false,
+      _ arguments: repeat each Argument,
+      order: (some QueryExpression)? = Bool?.none,
+      filter: (some QueryExpression<Bool>)? = Bool?.none
+    ) {
+      self.init(
+        QueryFragment(quote: name),
+        isDistinct: isDistinct,
+        Array(repeat each arguments),
+        order: order?.queryFragment,
+        filter: filter?.queryFragment
+      )
+    }
+  #endif
 
   package init(
     _ name: QueryFragment,

@@ -1,4 +1,6 @@
-import Foundation
+#if !hasFeature(Embedded)
+  import Foundation
+#endif
 
 /// A type identifying a table alias.
 ///
@@ -21,11 +23,13 @@ public protocol AliasName {
   static var aliasName: String { get }
 }
 
-extension AliasName {
-  public static var aliasName: String {
-    _typeName(Self.self, qualified: false).lowerCamelCased().pluralized()
+#if !hasFeature(Embedded)
+  extension AliasName {
+    public static var aliasName: String {
+      _typeName(Self.self, qualified: false).lowerCamelCased().pluralized()
+    }
   }
-}
+#endif
 
 extension Table {
   /// A table alias of this table type.
@@ -93,12 +97,14 @@ public struct TableAlias<
 >: _OptionalPromotable {
   let base: Base
 
-  package subscript<Member: QueryRepresentable>(
-    member _: KeyPath<Member, Member>,
-    column keyPath: KeyPath<Base, Member.QueryOutput>
-  ) -> Member.QueryOutput {
-    base[keyPath: keyPath]
-  }
+  #if !hasFeature(Embedded)
+    package subscript<Member: QueryRepresentable>(
+      member _: KeyPath<Member, Member>,
+      column keyPath: KeyPath<Base, Member.QueryOutput>
+    ) -> Member.QueryOutput {
+      base[keyPath: keyPath]
+    }
+  #endif
 }
 
 extension TableAlias: Table, PartialSelectStatement, Statement where Base: Table {
@@ -124,71 +130,73 @@ extension TableAlias: Table, PartialSelectStatement, Statement where Base: Table
   public struct TableColumns: Sendable, TableDefinition {
     public typealias QueryValue = TableAlias
 
-    public static var allColumns: [any TableColumnExpression] {
-      #if compiler(>=6.1)
-        return Base.TableColumns.allColumns.map { $0._aliased(Name.self) }
-      #else
-        func open(_ column: some TableColumnExpression) -> any TableColumnExpression {
-          column._aliased(Name.self)
-        }
-        return Base.TableColumns.allColumns.map { open($0) }
-      #endif
-    }
+    #if !hasFeature(Embedded)
+      public static var allColumns: [any TableColumnExpression] {
+        #if compiler(>=6.1)
+          return Base.TableColumns.allColumns.map { $0._aliased(Name.self) }
+        #else
+          func open(_ column: some TableColumnExpression) -> any TableColumnExpression {
+            column._aliased(Name.self)
+          }
+          return Base.TableColumns.allColumns.map { open($0) }
+        #endif
+      }
 
-    public static var writableColumns: [any WritableTableColumnExpression] {
-      #if compiler(>=6.1)
-        return Base.TableColumns.writableColumns.map { $0._aliased(Name.self) }
-      #else
-        func open(
-          _ column: some WritableTableColumnExpression
-        ) -> any WritableTableColumnExpression {
-          column._aliased(Name.self)
-        }
-        return Base.TableColumns.writableColumns.map { open($0) }
-      #endif
-    }
+      public static var writableColumns: [any WritableTableColumnExpression] {
+        #if compiler(>=6.1)
+          return Base.TableColumns.writableColumns.map { $0._aliased(Name.self) }
+        #else
+          func open(
+            _ column: some WritableTableColumnExpression
+          ) -> any WritableTableColumnExpression {
+            column._aliased(Name.self)
+          }
+          return Base.TableColumns.writableColumns.map { open($0) }
+        #endif
+      }
 
-    public subscript<Member>(
-      dynamicMember keyPath: KeyPath<Base.TableColumns, TableColumn<Base, Member>>
-    ) -> TableColumn<TableAlias, Member> {
-      let column = Base.columns[keyPath: keyPath]
-      return TableColumn<TableAlias, Member>(
-        column.name,
-        keyPath: \.[member: \Member.self, column: column.keyPath]
-      )
-    }
-
-    public subscript<Member>(
-      dynamicMember keyPath: KeyPath<Base.TableColumns, GeneratedColumn<Base, Member>>
-    ) -> GeneratedColumn<TableAlias, Member> {
-      let column = Base.columns[keyPath: keyPath]
-      return GeneratedColumn<TableAlias, Member>(
-        column.name,
-        keyPath: \.[member: \Member.self, column: column.keyPath]
-      )
-    }
-
-    public subscript<Member>(
-      dynamicMember keyPath: KeyPath<Base.TableColumns, ColumnGroup<Base, Member>>
-    ) -> ColumnGroup<TableAlias, Member> {
-      let column = Base.columns[keyPath: keyPath]
-      return ColumnGroup<TableAlias, Member>(
-        column.name,
-        keyPath: \.[member: \Member.self, column: column.keyPath]
-      )
-    }
-
-    public subscript<Member>(
-      dynamicMember keyPath: KeyPath<Base.TableColumns, OptionalColumnGroup<Base, Member>>
-    ) -> OptionalColumnGroup<TableAlias, Member> {
-      let column = Base.columns[keyPath: keyPath]
-      return OptionalColumnGroup(
-        base: ColumnGroup<TableAlias, Member?>(
+      public subscript<Member>(
+        dynamicMember keyPath: KeyPath<Base.TableColumns, TableColumn<Base, Member>>
+      ) -> TableColumn<TableAlias, Member> {
+        let column = Base.columns[keyPath: keyPath]
+        return TableColumn<TableAlias, Member>(
           column.name,
-          keyPath: \.[member: \Member?.self, column: column.keyPath]
+          keyPath: \.[member: \Member.self, column: column.keyPath]
         )
-      )
-    }
+      }
+
+      public subscript<Member>(
+        dynamicMember keyPath: KeyPath<Base.TableColumns, GeneratedColumn<Base, Member>>
+      ) -> GeneratedColumn<TableAlias, Member> {
+        let column = Base.columns[keyPath: keyPath]
+        return GeneratedColumn<TableAlias, Member>(
+          column.name,
+          keyPath: \.[member: \Member.self, column: column.keyPath]
+        )
+      }
+
+      public subscript<Member>(
+        dynamicMember keyPath: KeyPath<Base.TableColumns, ColumnGroup<Base, Member>>
+      ) -> ColumnGroup<TableAlias, Member> {
+        let column = Base.columns[keyPath: keyPath]
+        return ColumnGroup<TableAlias, Member>(
+          column.name,
+          keyPath: \.[member: \Member.self, column: column.keyPath]
+        )
+      }
+
+      public subscript<Member>(
+        dynamicMember keyPath: KeyPath<Base.TableColumns, OptionalColumnGroup<Base, Member>>
+      ) -> OptionalColumnGroup<TableAlias, Member> {
+        let column = Base.columns[keyPath: keyPath]
+        return OptionalColumnGroup(
+          base: ColumnGroup<TableAlias, Member?>(
+            column.name,
+            keyPath: \.[member: \Member?.self, column: column.keyPath]
+          )
+        )
+      }
+    #endif
   }
 
   public struct Selection: TableExpression {
@@ -234,9 +242,11 @@ where Base.TableColumns: PrimaryKeyedTableDefinition {
       Base.columns.primaryKey.defaultValue
     }
 
-    public var keyPath: KeyPath<TableAlias, Base.PrimaryKey.QueryOutput> {
-      \.[member: \Base.PrimaryKey.self, column: Base.columns.primaryKey.keyPath]
-    }
+    #if !hasFeature(Embedded)
+      public var keyPath: KeyPath<TableAlias, Base.PrimaryKey.QueryOutput> {
+        \.[member: \Base.PrimaryKey.self, column: Base.columns.primaryKey.keyPath]
+      }
+    #endif
 
     public var queryFragment: QueryFragment {
       Base.columns.primaryKey._names
@@ -256,20 +266,24 @@ where Base.TableColumns.PrimaryColumn: TableColumnExpression {
     Base.columns.primaryKey.name
   }
 
-  public func _aliased<N: AliasName>(
-    _ alias: N.Type
-  ) -> any TableColumnExpression<TableAlias<TableAlias, N>, Base.PrimaryKey> {
-    GeneratedColumn(name, keyPath: \.[member: \Value.self, column: keyPath])
-  }
+  #if !hasFeature(Embedded)
+    public func _aliased<N: AliasName>(
+      _ alias: N.Type
+    ) -> any TableColumnExpression<TableAlias<TableAlias, N>, Base.PrimaryKey> {
+      GeneratedColumn(name, keyPath: \.[member: \Value.self, column: keyPath])
+    }
+  #endif
 }
 
 extension TableAlias.TableColumns.PrimaryColumn: WritableTableColumnExpression
 where Base.TableColumns.PrimaryColumn: WritableTableColumnExpression {
-  public func _aliased<N: AliasName>(
-    _ alias: N.Type
-  ) -> any WritableTableColumnExpression<TableAlias<TableAlias, N>, Base.PrimaryKey> {
-    TableColumn(name, keyPath: \.[member: \Value.self, column: keyPath])
-  }
+  #if !hasFeature(Embedded)
+    public func _aliased<N: AliasName>(
+      _ alias: N.Type
+    ) -> any WritableTableColumnExpression<TableAlias<TableAlias, N>, Base.PrimaryKey> {
+      TableColumn(name, keyPath: \.[member: \Value.self, column: keyPath])
+    }
+  #endif
 }
 
 extension TableAlias: QueryExpression where Base: QueryExpression {
@@ -318,26 +332,30 @@ extension TableAlias: Equatable where Base: Equatable {}
 
 extension TableAlias: Hashable where Base: Hashable {}
 
-extension TableAlias: Decodable where Base: Decodable {
-  public init(from decoder: any Decoder) throws {
-    do {
-      self.init(base: try decoder.singleValueContainer().decode(Base.self))
-    } catch {
-      self.init(base: try Base(from: decoder))
+#if !hasFeature(Embedded)
+  extension TableAlias: Decodable where Base: Decodable {
+    public init(from decoder: any Decoder) throws {
+      do {
+        self.init(base: try decoder.singleValueContainer().decode(Base.self))
+      } catch {
+        self.init(base: try Base(from: decoder))
+      }
     }
   }
-}
+#endif
 
-extension TableAlias: Encodable where Base: Encodable {
-  public func encode(to encoder: any Encoder) throws {
-    do {
-      var container = encoder.singleValueContainer()
-      try container.encode(self.base)
-    } catch {
-      try self.base.encode(to: encoder)
+#if !hasFeature(Embedded)
+  extension TableAlias: Encodable where Base: Encodable {
+    public func encode(to encoder: any Encoder) throws {
+      do {
+        var container = encoder.singleValueContainer()
+        try container.encode(self.base)
+      } catch {
+        try self.base.encode(to: encoder)
+      }
     }
   }
-}
+#endif
 
 extension QueryFragment {
   package func aliasing<T: Table, Name: AliasName>(

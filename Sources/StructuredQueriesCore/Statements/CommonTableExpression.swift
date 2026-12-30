@@ -16,25 +16,31 @@ public struct With<Base: Statement>: Statement, Sendable {
     self.ctes = ctes()
     let statement = statement()
     self.statement = statement.query
-    hasUpsertParsingAmbiguity =
-      (statement as? any HasUpsertParsingAmbiguity)?.hasUpsertParsingAmbiguity ?? false
+    #if !hasFeature(Embedded)
+      hasUpsertParsingAmbiguity =
+        (statement as? any HasUpsertParsingAmbiguity)?.hasUpsertParsingAmbiguity ?? false
+    #else
+      hasUpsertParsingAmbiguity = statement._hasUpsertParsingAmbiguity
+    #endif
   }
 
-  public init<S: SelectStatement, each J: Table>(
-    @CommonTableExpressionBuilder _ ctes: () -> [CommonTableExpressionClause],
-    query statement: () -> S
-  )
-  where
-    S.QueryValue == (),
-    S.Joins == (repeat each J),
-    Base == Select<(S.From, repeat each J), S.From, (repeat each J)>
-  {
-    self.ctes = ctes()
-    let statement = statement()
-    self.statement = statement.query
-    hasUpsertParsingAmbiguity =
-      (statement as? any HasUpsertParsingAmbiguity)?.hasUpsertParsingAmbiguity ?? false
-  }
+  #if !hasFeature(Embedded)
+    public init<S: SelectStatement, each J: Table>(
+      @CommonTableExpressionBuilder _ ctes: () -> [CommonTableExpressionClause],
+      query statement: () -> S
+    )
+    where
+      S.QueryValue == (),
+      S.Joins == (repeat each J),
+      Base == Select<(S.From, repeat each J), S.From, (repeat each J)>
+    {
+      self.ctes = ctes()
+      let statement = statement()
+      self.statement = statement.query
+      hasUpsertParsingAmbiguity =
+        (statement as? any HasUpsertParsingAmbiguity)?.hasUpsertParsingAmbiguity ?? false
+    }
+  #endif
 
   @_disfavoredOverload
   public init<S: SelectStatement>(
@@ -49,13 +55,17 @@ public struct With<Base: Statement>: Statement, Sendable {
     self.ctes = ctes()
     let statement = statement()
     self.statement = statement.query
-    hasUpsertParsingAmbiguity =
-      (statement as? any HasUpsertParsingAmbiguity)?.hasUpsertParsingAmbiguity ?? false
+    #if !hasFeature(Embedded)
+      hasUpsertParsingAmbiguity =
+        (statement as? any HasUpsertParsingAmbiguity)?.hasUpsertParsingAmbiguity ?? false
+    #else
+      hasUpsertParsingAmbiguity = statement._hasUpsertParsingAmbiguity
+    #endif
   }
 
   public var query: QueryFragment {
     guard !statement.isEmpty else { return "" }
-    let cteFragments = ctes.compactMap(\.queryFragment.presence)
+    let cteFragments = ctes.compactMap { $0.queryFragment.presence }
     guard !cteFragments.isEmpty else { return "" }
     var query: QueryFragment = "WITH "
     query.append(
@@ -67,7 +77,19 @@ public struct With<Base: Statement>: Statement, Sendable {
 
 extension With: PartialSelectStatement where Base: PartialSelectStatement {}
 
-extension With: HasUpsertParsingAmbiguity {}
+#if !hasFeature(Embedded)
+  extension With: HasUpsertParsingAmbiguity {}
+#else
+  extension With {
+    public var _hasUpsertParsingAmbiguity: Bool { hasUpsertParsingAmbiguity }
+
+    init(ctes: [CommonTableExpressionClause], statement: some Statement) {
+      self.ctes = ctes
+      self.statement = statement.query
+      hasUpsertParsingAmbiguity = statement._hasUpsertParsingAmbiguity
+    }
+  }
+#endif
 
 extension QueryFragment {
   fileprivate var presence: Self? { isEmpty ? nil : self }

@@ -1,4 +1,6 @@
-public import Foundation
+#if !hasFeature(Embedded)
+  public import Foundation
+#endif
 
 /// A type representing a value that can be bound to a parameter of a SQL statement.
 public protocol QueryBindable: QueryRepresentable, QueryExpression where QueryValue: QueryBindable {
@@ -15,9 +17,11 @@ extension QueryBindable {
   public var queryFragment: QueryFragment { "\(queryBinding)" }
 }
 
-extension [UInt8]: QueryBindable, QueryExpression {
-  public var queryBinding: QueryBinding { .blob(self) }
-}
+#if !hasFeature(Embedded)
+  extension [UInt8]: QueryBindable, QueryExpression {
+    public var queryBinding: QueryBinding { .blob(self) }
+  }
+#endif
 
 extension Bool: QueryBindable {
   public var queryBinding: QueryBinding { .bool(self) }
@@ -27,9 +31,11 @@ extension Double: QueryBindable {
   public var queryBinding: QueryBinding { .double(self) }
 }
 
-extension Date: QueryBindable {
-  public var queryBinding: QueryBinding { .date(self) }
-}
+#if !hasFeature(Embedded)
+  extension Date: QueryBindable {
+    public var queryBinding: QueryBinding { .date(self) }
+  }
+#endif
 
 extension Float: QueryBindable {
   public var queryBinding: QueryBinding { .double(Double(self)) }
@@ -77,40 +83,44 @@ extension UInt64: QueryBindable {
   }
 }
 
-extension UUID: QueryBindable {
-  public var queryBinding: QueryBinding { .uuid(self) }
+#if !hasFeature(Embedded)
+  extension UUID: QueryBindable {
+    public var queryBinding: QueryBinding { .uuid(self) }
 
-  public static func _queryFragment(jsonDecoding queryFragment: QueryFragment) -> QueryFragment {
-    "(\(queryFragment) COLLATE NOCASE)"
+    public static func _queryFragment(jsonDecoding queryFragment: QueryFragment) -> QueryFragment {
+      "(\(queryFragment) COLLATE NOCASE)"
+    }
   }
-}
+#endif
 
-extension DefaultStringInterpolation {
-  @_disfavoredOverload
-  @available(
-    *,
-    deprecated,
-    message: """
-      String interpolation produces a debug description for a SQL expression. \
-      Use '+' to concatenate SQL expressions, instead."
-      """
-  )
-  public mutating func appendInterpolation(_ value: some QueryExpression) {
-    self.appendInterpolation(value as Any)
-  }
+#if !hasFeature(Embedded)
+  extension DefaultStringInterpolation {
+    @_disfavoredOverload
+    @available(
+      *,
+      deprecated,
+      message: """
+        String interpolation produces a debug description for a SQL expression. \
+        Use '+' to concatenate SQL expressions, instead."
+        """
+    )
+    public mutating func appendInterpolation(_ value: some QueryExpression) {
+      self.appendInterpolation(value as Any)
+    }
 
-  @available(
-    *,
-    deprecated,
-    message: """
-      String interpolation produces a debug description for a SQL expression. \
-      Use '+' to concatenate SQL expressions, instead."
-      """
-  )
-  public mutating func appendInterpolation<T, V>(_ value: TableColumn<T, V>) {
-    self.appendInterpolation(value as Any)
+    @available(
+      *,
+      deprecated,
+      message: """
+        String interpolation produces a debug description for a SQL expression. \
+        Use '+' to concatenate SQL expressions, instead."
+        """
+    )
+    public mutating func appendInterpolation<T, V>(_ value: TableColumn<T, V>) {
+      self.appendInterpolation(value as Any)
+    }
   }
-}
+#endif
 
 extension QueryBindable where Self: LosslessStringConvertible {
   public var queryBinding: QueryBinding { description.queryBinding }

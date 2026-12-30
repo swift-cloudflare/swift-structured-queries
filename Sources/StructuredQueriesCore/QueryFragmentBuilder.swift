@@ -56,11 +56,13 @@ extension QueryFragmentBuilder<Int> {
 }
 
 extension QueryFragmentBuilder<()> {
-  public static func buildExpression<each C: QueryExpression>(
-    _ expression: (repeat each C)
-  ) -> [QueryFragment] {
-    Array(repeat each expression)
-  }
+  #if !hasFeature(Embedded)
+    public static func buildExpression<each C: QueryExpression>(
+      _ expression: (repeat each C)
+    ) -> [QueryFragment] {
+      Array(repeat each expression)
+    }
+  #endif
 }
 
 extension QueryFragmentBuilder<any Statement> {
@@ -74,6 +76,6 @@ extension QueryFragmentBuilder<any Statement> {
     _ first: [QueryFragment],
     _ rest: [QueryFragment]...
   ) -> [QueryFragment] {
-    first + rest.flatMap(\.self)
+    first + rest.flatMap { $0 }
   }
 }

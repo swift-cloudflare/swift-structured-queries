@@ -8,7 +8,7 @@ extension QueryExpression where QueryValue: QueryRepresentable {
   ///
   /// - Parameter other: An expression to compare this one to.
   /// - Returns: A predicate expression.
-  public func eq(_ other: some QueryExpression<QueryValue>) -> some QueryExpression<Bool> {
+  public func eq(_ other: some QueryExpression<QueryValue>) -> some _ComputedExpression<Bool> {
     BinaryOperator(lhs: self, operator: "=", rhs: other)
   }
 
@@ -21,7 +21,7 @@ extension QueryExpression where QueryValue: QueryRepresentable {
   ///
   /// - Parameter other: An expression to compare this one to.
   /// - Returns: A predicate expression.
-  public func neq(_ other: some QueryExpression<QueryValue>) -> some QueryExpression<Bool> {
+  public func neq(_ other: some QueryExpression<QueryValue>) -> some _ComputedExpression<Bool> {
     BinaryOperator(lhs: self, operator: "<>", rhs: other)
   }
 
@@ -37,7 +37,7 @@ extension QueryExpression where QueryValue: QueryRepresentable {
   /// - Returns: A predicate expression.
   public func `is`<Other: QueryRepresentable>(
     _ other: some QueryExpression<Other>
-  ) -> some QueryExpression<Bool>
+  ) -> some _ComputedExpression<Bool>
   where QueryValue._Optionalized.Wrapped == Other._Optionalized.Wrapped {
     BinaryOperator(lhs: self, operator: "IS", rhs: other)
   }
@@ -54,7 +54,7 @@ extension QueryExpression where QueryValue: QueryRepresentable {
   /// - Returns: A predicate expression.
   public func isNot<Other: QueryRepresentable>(
     _ other: some QueryExpression<QueryValue._Optionalized>
-  ) -> some QueryExpression<Bool>
+  ) -> some _ComputedExpression<Bool>
   where QueryValue._Optionalized.Wrapped == Other._Optionalized.Wrapped {
     BinaryOperator(lhs: self, operator: "IS NOT", rhs: other)
   }
@@ -63,7 +63,7 @@ extension QueryExpression where QueryValue: QueryRepresentable {
   public static func == (
     lhs: Self,
     rhs: some QueryExpression<QueryValue>
-  ) -> some QueryExpression<Bool> {
+  ) -> some _ComputedExpression<Bool> {
     BinaryOperator(lhs: lhs, operator: "=", rhs: rhs)
   }
 
@@ -71,7 +71,7 @@ extension QueryExpression where QueryValue: QueryRepresentable {
   public static func == (
     lhs: Self,
     rhs: some QueryExpression<QueryValue?>
-  ) -> some QueryExpression<Bool> {
+  ) -> some _ComputedExpression<Bool> {
     BinaryOperator(lhs: lhs, operator: "=", rhs: rhs)
   }
 
@@ -79,7 +79,7 @@ extension QueryExpression where QueryValue: QueryRepresentable {
   public static func == (
     lhs: Self,
     rhs: some QueryExpression<QueryValue.Wrapped>
-  ) -> some QueryExpression<Bool> where QueryValue: _OptionalProtocol {
+  ) -> some _ComputedExpression<Bool> where QueryValue: _OptionalProtocol {
     BinaryOperator(lhs: lhs, operator: "=", rhs: rhs)
   }
 
@@ -87,7 +87,7 @@ extension QueryExpression where QueryValue: QueryRepresentable {
   public static func == (
     lhs: Self,
     rhs: _Null<QueryValue>
-  ) -> some QueryExpression<Bool> where QueryValue: _OptionalProtocol {
+  ) -> some _ComputedExpression<Bool> where QueryValue: _OptionalProtocol {
     BinaryOperator(lhs: lhs, operator: "IS", rhs: rhs)
   }
 
@@ -95,7 +95,7 @@ extension QueryExpression where QueryValue: QueryRepresentable {
   public static func == (
     lhs: _Null<QueryValue>,
     rhs: Self
-  ) -> some QueryExpression<Bool> where QueryValue: _OptionalProtocol {
+  ) -> some _ComputedExpression<Bool> where QueryValue: _OptionalProtocol {
     BinaryOperator(lhs: lhs, operator: "IS", rhs: rhs)
   }
 
@@ -107,7 +107,7 @@ extension QueryExpression where QueryValue: QueryRepresentable {
   public static func != (
     lhs: Self,
     rhs: some QueryExpression<QueryValue>
-  ) -> some QueryExpression<Bool> {
+  ) -> some _ComputedExpression<Bool> {
     BinaryOperator(lhs: lhs, operator: "<>", rhs: rhs)
   }
 
@@ -119,7 +119,7 @@ extension QueryExpression where QueryValue: QueryRepresentable {
   public static func != (
     lhs: Self,
     rhs: some QueryExpression<QueryValue?>
-  ) -> some QueryExpression<Bool> {
+  ) -> some _ComputedExpression<Bool> {
     BinaryOperator(lhs: lhs, operator: "<>", rhs: rhs)
   }
 
@@ -131,7 +131,7 @@ extension QueryExpression where QueryValue: QueryRepresentable {
   public static func != (
     lhs: Self,
     rhs: some QueryExpression<QueryValue.Wrapped>
-  ) -> some QueryExpression<Bool> where QueryValue: _OptionalProtocol {
+  ) -> some _ComputedExpression<Bool> where QueryValue: _OptionalProtocol {
     BinaryOperator(lhs: lhs, operator: "<>", rhs: rhs)
   }
 
@@ -139,7 +139,7 @@ extension QueryExpression where QueryValue: QueryRepresentable {
   public static func != (
     lhs: Self,
     rhs: _Null<QueryValue>
-  ) -> some QueryExpression<Bool> where QueryValue: _OptionalProtocol {
+  ) -> some _ComputedExpression<Bool> where QueryValue: _OptionalProtocol {
     BinaryOperator(lhs: lhs, operator: "<>", rhs: rhs)
   }
 
@@ -147,7 +147,7 @@ extension QueryExpression where QueryValue: QueryRepresentable {
   public static func != (
     lhs: _Null<QueryValue>,
     rhs: Self
-  ) -> some QueryExpression<Bool> where QueryValue: _OptionalProtocol {
+  ) -> some _ComputedExpression<Bool> where QueryValue: _OptionalProtocol {
     BinaryOperator(lhs: lhs, operator: "<>", rhs: rhs)
   }
 }
@@ -156,14 +156,14 @@ extension QueryExpression where QueryValue: QueryRepresentable & QueryExpression
   @_documentation(visibility: private)
   public func `is`(
     _ other: _Null<QueryValue>
-  ) -> some QueryExpression<Bool> {
+  ) -> some _ComputedExpression<Bool> {
     BinaryOperator(lhs: self, operator: "IS", rhs: other)
   }
 
   @_documentation(visibility: private)
   public func isNot(
     _ other: _Null<QueryValue>
-  ) -> some QueryExpression<Bool> {
+  ) -> some _ComputedExpression<Bool> {
     BinaryOperator(lhs: self, operator: "IS NOT", rhs: other)
   }
 }
@@ -182,36 +182,40 @@ extension _Null: ExpressibleByNilLiteral {
 // TODO: Remove this when we correctly unwrap `TableColumns` in `join` conditions.
 extension QueryExpression where QueryValue: QueryRepresentable & _OptionalProtocol {
   @_documentation(visibility: private)
-  public func eq(_ other: some QueryExpression<QueryValue.Wrapped>) -> some QueryExpression<Bool> {
+  public func eq(_ other: some QueryExpression<QueryValue.Wrapped>) -> some _ComputedExpression<
+    Bool
+  > {
     BinaryOperator(lhs: self, operator: "=", rhs: other)
   }
 
   @_documentation(visibility: private)
-  public func neq(_ other: some QueryExpression<QueryValue.Wrapped>) -> some QueryExpression<Bool> {
+  public func neq(_ other: some QueryExpression<QueryValue.Wrapped>) -> some _ComputedExpression<
+    Bool
+  > {
     BinaryOperator(lhs: self, operator: "<>", rhs: other)
   }
 
   @_documentation(visibility: private)
-  public func eq(_ other: some QueryExpression<QueryValue>) -> some QueryExpression<Bool> {
+  public func eq(_ other: some QueryExpression<QueryValue>) -> some _ComputedExpression<Bool> {
     BinaryOperator(lhs: self, operator: "=", rhs: other)
   }
 
   @_documentation(visibility: private)
-  public func neq(_ other: some QueryExpression<QueryValue>) -> some QueryExpression<Bool> {
+  public func neq(_ other: some QueryExpression<QueryValue>) -> some _ComputedExpression<Bool> {
     BinaryOperator(lhs: self, operator: "<>", rhs: other)
   }
 
   @_documentation(visibility: private)
   public func `is`(
     _ other: some QueryExpression<QueryValue>
-  ) -> some QueryExpression<Bool> {
+  ) -> some _ComputedExpression<Bool> {
     BinaryOperator(lhs: self, operator: "IS", rhs: other)
   }
 
   @_documentation(visibility: private)
   public func isNot(
     _ other: some QueryExpression<QueryValue>
-  ) -> some QueryExpression<Bool> {
+  ) -> some _ComputedExpression<Bool> {
     BinaryOperator(lhs: self, operator: "IS NOT", rhs: other)
   }
 }
@@ -230,7 +234,7 @@ extension QueryExpression where QueryValue: _OptionalPromotable {
   public static func < (
     lhs: Self,
     rhs: some QueryExpression<QueryValue>
-  ) -> some QueryExpression<Bool> {
+  ) -> some _ComputedExpression<Bool> {
     lhs.lt(rhs)
   }
 
@@ -247,7 +251,7 @@ extension QueryExpression where QueryValue: _OptionalPromotable {
   public static func > (
     lhs: Self,
     rhs: some QueryExpression<QueryValue>
-  ) -> some QueryExpression<Bool> {
+  ) -> some _ComputedExpression<Bool> {
     lhs.gt(rhs)
   }
 
@@ -264,7 +268,7 @@ extension QueryExpression where QueryValue: _OptionalPromotable {
   public static func <= (
     lhs: Self,
     rhs: some QueryExpression<QueryValue>
-  ) -> some QueryExpression<Bool> {
+  ) -> some _ComputedExpression<Bool> {
     lhs.lte(rhs)
   }
 
@@ -281,7 +285,7 @@ extension QueryExpression where QueryValue: _OptionalPromotable {
   public static func >= (
     lhs: Self,
     rhs: some QueryExpression<QueryValue>
-  ) -> some QueryExpression<Bool> {
+  ) -> some _ComputedExpression<Bool> {
     lhs.gte(rhs)
   }
 
@@ -292,7 +296,7 @@ extension QueryExpression where QueryValue: _OptionalPromotable {
   /// - Returns: A predicate expression.
   public func lt(
     _ other: some QueryExpression<QueryValue>
-  ) -> some QueryExpression<Bool> {
+  ) -> some _ComputedExpression<Bool> {
     BinaryOperator(lhs: self, operator: "<", rhs: other)
   }
 
@@ -303,7 +307,7 @@ extension QueryExpression where QueryValue: _OptionalPromotable {
   /// - Returns: A predicate expression.
   public func gt(
     _ other: some QueryExpression<QueryValue>
-  ) -> some QueryExpression<Bool> {
+  ) -> some _ComputedExpression<Bool> {
     BinaryOperator(lhs: self, operator: ">", rhs: other)
   }
 
@@ -314,7 +318,7 @@ extension QueryExpression where QueryValue: _OptionalPromotable {
   /// - Returns: A predicate expression.
   public func lte(
     _ other: some QueryExpression<QueryValue>
-  ) -> some QueryExpression<Bool> {
+  ) -> some _ComputedExpression<Bool> {
     BinaryOperator(lhs: self, operator: "<=", rhs: other)
   }
 
@@ -325,7 +329,7 @@ extension QueryExpression where QueryValue: _OptionalPromotable {
   /// - Returns: A predicate expression.
   public func gte(
     _ other: some QueryExpression<QueryValue>
-  ) -> some QueryExpression<Bool> {
+  ) -> some _ComputedExpression<Bool> {
     BinaryOperator(lhs: self, operator: ">=", rhs: other)
   }
 }
@@ -343,7 +347,7 @@ extension QueryExpression where QueryValue == Bool {
   public static func && (
     lhs: Self,
     rhs: some QueryExpression<QueryValue>
-  ) -> some QueryExpression<QueryValue> {
+  ) -> some _ComputedExpression<QueryValue> {
     lhs.and(rhs)
   }
 
@@ -359,7 +363,7 @@ extension QueryExpression where QueryValue == Bool {
   public static func || (
     lhs: Self,
     rhs: some QueryExpression<QueryValue>
-  ) -> some QueryExpression<QueryValue> {
+  ) -> some _ComputedExpression<QueryValue> {
     lhs.or(rhs)
   }
 
@@ -367,7 +371,7 @@ extension QueryExpression where QueryValue == Bool {
   ///
   /// - Parameter expression: The predicate expression to negate.
   /// - Returns: A negated predicate expression.
-  public static prefix func ! (expression: Self) -> some QueryExpression<QueryValue> {
+  public static prefix func ! (expression: Self) -> some _ComputedExpression<QueryValue> {
     expression.not()
   }
 
@@ -375,7 +379,8 @@ extension QueryExpression where QueryValue == Bool {
   ///
   /// - Parameter other: The right-hand side of the operation to this predicate's left-hand side.
   /// - Returns: A predicate expression.
-  public func and(_ other: some QueryExpression<QueryValue>) -> some QueryExpression<QueryValue> {
+  public func and(_ other: some QueryExpression<QueryValue>) -> some _ComputedExpression<QueryValue>
+  {
     BinaryOperator(lhs: self, operator: "AND", rhs: other)
   }
 
@@ -383,14 +388,15 @@ extension QueryExpression where QueryValue == Bool {
   ///
   /// - Parameter other: The right-hand side of the operation to this predicate's left-hand side.
   /// - Returns: A predicate expression.
-  public func or(_ other: some QueryExpression<QueryValue>) -> some QueryExpression<QueryValue> {
+  public func or(_ other: some QueryExpression<QueryValue>) -> some _ComputedExpression<QueryValue>
+  {
     BinaryOperator(lhs: self, operator: "OR", rhs: other)
   }
 
   /// Returns a logical NOT operation on this predicate expression.
   ///
   /// - Returns: This predicate expression, negated.
-  public func not() -> some QueryExpression<QueryValue> {
+  public func not() -> some _ComputedExpression<QueryValue> {
     UnaryOperator(operator: "NOT", base: self)
   }
 }
@@ -411,7 +417,7 @@ extension QueryExpression where QueryValue: Numeric {
   public static func + (
     lhs: Self,
     rhs: some QueryExpression<QueryValue>
-  ) -> some QueryExpression<QueryValue> {
+  ) -> some _ComputedExpression<QueryValue> {
     BinaryOperator(lhs: lhs, operator: "+", rhs: rhs)
   }
 
@@ -424,7 +430,7 @@ extension QueryExpression where QueryValue: Numeric {
   public static func - (
     lhs: Self,
     rhs: some QueryExpression<QueryValue>
-  ) -> some QueryExpression<QueryValue> {
+  ) -> some _ComputedExpression<QueryValue> {
     BinaryOperator(lhs: lhs, operator: "-", rhs: rhs)
   }
 
@@ -437,7 +443,7 @@ extension QueryExpression where QueryValue: Numeric {
   public static func * (
     lhs: Self,
     rhs: some QueryExpression<QueryValue>
-  ) -> some QueryExpression<QueryValue> {
+  ) -> some _ComputedExpression<QueryValue> {
     BinaryOperator(lhs: lhs, operator: "*", rhs: rhs)
   }
 
@@ -450,7 +456,7 @@ extension QueryExpression where QueryValue: Numeric {
   public static func / (
     lhs: Self,
     rhs: some QueryExpression<QueryValue>
-  ) -> some QueryExpression<QueryValue> {
+  ) -> some _ComputedExpression<QueryValue> {
     BinaryOperator(lhs: lhs, operator: "/", rhs: rhs)
   }
 
@@ -458,7 +464,7 @@ extension QueryExpression where QueryValue: Numeric {
   ///
   /// - Parameter expression: A numeric expression.
   /// - Returns: the additive inverse of this expression
-  public static prefix func - (expression: Self) -> some QueryExpression<QueryValue> {
+  public static prefix func - (expression: Self) -> some _ComputedExpression<QueryValue> {
     UnaryOperator(operator: "-", base: expression, separator: "")
   }
 
@@ -466,32 +472,36 @@ extension QueryExpression where QueryValue: Numeric {
   ///
   /// - Parameter expression: A numeric expression.
   /// - Returns: the additive equivalent to this expression
-  public static prefix func + (expression: Self) -> some QueryExpression<QueryValue> {
+  public static prefix func + (expression: Self) -> some _ComputedExpression<QueryValue> {
     UnaryOperator(operator: "+", base: expression, separator: "")
   }
 }
 
-// NB: This overload is required due to an overload resolution bug of 'Updates[dynamicMember:]'.
-@_documentation(visibility: private)
-public prefix func - <QueryValue: Numeric>(
-  expression: any QueryExpression<QueryValue>
-) -> some QueryExpression<QueryValue> {
-  func open(_ expression: some QueryExpression<QueryValue>) -> SQLQueryExpression<QueryValue> {
-    SQLQueryExpression(UnaryOperator(operator: "-", base: expression, separator: ""))
+#if !hasFeature(Embedded)
+  // NB: This overload is required due to an overload resolution bug of 'Updates[dynamicMember:]'.
+  @_documentation(visibility: private)
+  public prefix func - <QueryValue: Numeric>(
+    expression: any QueryExpression<QueryValue>
+  ) -> some _ComputedExpression<QueryValue> {
+    func open(_ expression: some QueryExpression<QueryValue>) -> SQLQueryExpression<QueryValue> {
+      SQLQueryExpression(UnaryOperator(operator: "-", base: expression, separator: ""))
+    }
+    return open(expression)
   }
-  return open(expression)
-}
+#endif
 
-// NB: This overload is required due to an overload resolution bug of 'Updates[dynamicMember:]'.
-@_documentation(visibility: private)
-public prefix func + <QueryValue: Numeric>(
-  expression: any QueryExpression<QueryValue>
-) -> some QueryExpression<QueryValue> {
-  func open(_ expression: some QueryExpression<QueryValue>) -> SQLQueryExpression<QueryValue> {
-    SQLQueryExpression(UnaryOperator(operator: "+", base: expression, separator: ""))
+#if !hasFeature(Embedded)
+  // NB: This overload is required due to an overload resolution bug of 'Updates[dynamicMember:]'.
+  @_documentation(visibility: private)
+  public prefix func + <QueryValue: Numeric>(
+    expression: any QueryExpression<QueryValue>
+  ) -> some _ComputedExpression<QueryValue> {
+    func open(_ expression: some QueryExpression<QueryValue>) -> SQLQueryExpression<QueryValue> {
+      SQLQueryExpression(UnaryOperator(operator: "+", base: expression, separator: ""))
+    }
+    return open(expression)
   }
-  return open(expression)
-}
+#endif
 
 extension SQLQueryExpression where QueryValue: Numeric {
   /// Adds to a numeric expression in an update clause.
@@ -546,7 +556,7 @@ extension QueryExpression where QueryValue: BinaryInteger {
   public static func % (
     lhs: Self,
     rhs: some QueryExpression<QueryValue>
-  ) -> some QueryExpression<QueryValue?> {
+  ) -> some _ComputedExpression<QueryValue?> {
     BinaryOperator(lhs: lhs, operator: "%", rhs: rhs)
   }
 
@@ -559,7 +569,7 @@ extension QueryExpression where QueryValue: BinaryInteger {
   public static func & (
     lhs: Self,
     rhs: some QueryExpression<QueryValue>
-  ) -> some QueryExpression<QueryValue> {
+  ) -> some _ComputedExpression<QueryValue> {
     BinaryOperator(lhs: lhs, operator: "&", rhs: rhs)
   }
 
@@ -572,7 +582,7 @@ extension QueryExpression where QueryValue: BinaryInteger {
   public static func | (
     lhs: Self,
     rhs: some QueryExpression<QueryValue>
-  ) -> some QueryExpression<QueryValue> {
+  ) -> some _ComputedExpression<QueryValue> {
     BinaryOperator(lhs: lhs, operator: "|", rhs: rhs)
   }
 
@@ -586,7 +596,7 @@ extension QueryExpression where QueryValue: BinaryInteger {
   public static func << (
     lhs: Self,
     rhs: some QueryExpression<QueryValue>
-  ) -> some QueryExpression<QueryValue> {
+  ) -> some _ComputedExpression<QueryValue> {
     BinaryOperator(lhs: lhs, operator: "<<", rhs: rhs)
   }
 
@@ -600,7 +610,7 @@ extension QueryExpression where QueryValue: BinaryInteger {
   public static func >> (
     lhs: Self,
     rhs: some QueryExpression<QueryValue>
-  ) -> some QueryExpression<QueryValue> {
+  ) -> some _ComputedExpression<QueryValue> {
     BinaryOperator(lhs: lhs, operator: ">>", rhs: rhs)
   }
 
@@ -608,21 +618,23 @@ extension QueryExpression where QueryValue: BinaryInteger {
   ///
   /// - Parameter expression: An integer expression.
   /// - Returns: An expression representing the inverse bits of the given expression.
-  public static prefix func ~ (expression: Self) -> some QueryExpression<QueryValue> {
+  public static prefix func ~ (expression: Self) -> some _ComputedExpression<QueryValue> {
     UnaryOperator(operator: "~", base: expression, separator: "")
   }
 }
 
-// NB: This overload is required due to an overload resolution bug of 'Updates[dynamicMember:]'.
-@_documentation(visibility: private)
-public prefix func ~ <QueryValue: BinaryInteger>(
-  expression: any QueryExpression<QueryValue>
-) -> some QueryExpression<QueryValue> {
-  func open(_ expression: some QueryExpression<QueryValue>) -> SQLQueryExpression<QueryValue> {
-    SQLQueryExpression(UnaryOperator(operator: "~", base: expression, separator: ""))
+#if !hasFeature(Embedded)
+  // NB: This overload is required due to an overload resolution bug of 'Updates[dynamicMember:]'.
+  @_documentation(visibility: private)
+  public prefix func ~ <QueryValue: BinaryInteger>(
+    expression: any QueryExpression<QueryValue>
+  ) -> some _ComputedExpression<QueryValue> {
+    func open(_ expression: some QueryExpression<QueryValue>) -> SQLQueryExpression<QueryValue> {
+      SQLQueryExpression(UnaryOperator(operator: "~", base: expression, separator: ""))
+    }
+    return open(expression)
   }
-  return open(expression)
-}
+#endif
 
 extension SQLQueryExpression where QueryValue: BinaryInteger {
   public static func &= (lhs: inout Self, rhs: some QueryExpression<QueryValue>) {
@@ -652,7 +664,7 @@ extension QueryExpression where QueryValue == String {
   public static func + (
     lhs: Self,
     rhs: some QueryExpression<QueryValue>
-  ) -> some QueryExpression<QueryValue> {
+  ) -> some _ComputedExpression<QueryValue> {
     BinaryOperator(lhs: lhs, operator: "||", rhs: rhs)
   }
 
@@ -666,7 +678,7 @@ extension QueryExpression where QueryValue == String {
   ///
   /// - Parameter pattern: A string expression describing the `GLOB` pattern.
   /// - Returns: A predicate expression.
-  public func glob(_ pattern: some StringProtocol) -> some QueryExpression<Bool> {
+  public func glob(_ pattern: some StringProtocol) -> some _ComputedExpression<Bool> {
     BinaryOperator(lhs: self, operator: "GLOB", rhs: "\(pattern)")
   }
 
@@ -685,7 +697,7 @@ extension QueryExpression where QueryValue == String {
   public func like(
     _ pattern: some StringProtocol,
     escape: Character? = nil
-  ) -> some QueryExpression<Bool> {
+  ) -> some _ComputedExpression<Bool> {
     LikeOperator(string: self, pattern: "\(pattern)", escape: escape)
   }
 }
@@ -734,7 +746,7 @@ extension QueryExpression where QueryValue: QueryExpression {
   ///
   /// - Parameter expression: A sequence of expressions.
   /// - Returns: A predicate expression indicating whether this expression is in the given sequence.
-  public func `in`<S: Sequence>(_ expression: S) -> some QueryExpression<Bool>
+  public func `in`<S: Sequence>(_ expression: S) -> some _ComputedExpression<Bool>
   where S.Element: QueryExpression<QueryValue> {
     BinaryOperator(lhs: self, operator: "IN", rhs: S.Expression(elements: expression))
   }
@@ -744,7 +756,7 @@ extension QueryExpression where QueryValue: QueryExpression {
   /// - Parameter expression: A sequence of expressions.
   /// - Returns: A predicate expression indicating whether this expression is not in the given
   ///   sequence.
-  public func notIn<S: Sequence>(_ expression: S) -> some QueryExpression<Bool>
+  public func notIn<S: Sequence>(_ expression: S) -> some _ComputedExpression<Bool>
   where S.Element: QueryExpression<QueryValue> {
     BinaryOperator(lhs: self, operator: "NOT IN", rhs: S.Expression(elements: expression))
   }
@@ -753,7 +765,7 @@ extension QueryExpression where QueryValue: QueryExpression {
   ///
   /// - Parameter query: A subquery.
   /// - Returns: A predicate expression indicating whether this expression is in the given subquery.
-  public func `in`(_ query: some Statement<QueryValue>) -> some QueryExpression<Bool> {
+  public func `in`(_ query: some Statement<QueryValue>) -> some _ComputedExpression<Bool> {
     BinaryOperator(
       lhs: self,
       operator: "IN",
@@ -766,7 +778,7 @@ extension QueryExpression where QueryValue: QueryExpression {
   /// - Parameter query: A subquery.
   /// - Returns: A predicate expression indicating whether this expression is not in the given
   ///   subquery.
-  public func notIn(_ query: some Statement<QueryValue>) -> some QueryExpression<Bool> {
+  public func notIn(_ query: some Statement<QueryValue>) -> some _ComputedExpression<Bool> {
     BinaryOperator(
       lhs: self,
       operator: "NOT IN",
@@ -785,8 +797,8 @@ extension QueryExpression where QueryValue: QueryExpression {
   public func between(
     _ lowerBound: some QueryExpression<QueryValue>,
     and upperBound: some QueryExpression<QueryValue>
-  ) -> some QueryExpression<Bool> {
-    SQLQueryExpression("\(self) BETWEEN \(lowerBound) AND \(upperBound)")
+  ) -> some _ComputedExpression<Bool> {
+    _computed(SQLQueryExpression("\(self) BETWEEN \(lowerBound) AND \(upperBound)"))
   }
 }
 
@@ -800,7 +812,7 @@ extension Statement where QueryValue: QueryBindable {
   @available(*, deprecated, message: "Prefer 'element.in(self)' instead")
   public func contains(
     _ element: some QueryExpression<QueryValue>
-  ) -> some QueryExpression<Bool> {
+  ) -> some _ComputedExpression<Bool> {
     element.in(self)
   }
 }
@@ -809,8 +821,8 @@ extension PartialSelectStatement {
   /// Returns a predicate expression indicating whether this subquery contains any element.
   ///
   /// - Returns: A predicate expression indicating whether this subquery contains any element.
-  public func exists() -> some QueryExpression<Bool> {
-    SQLQueryExpression("EXISTS \(self.queryFragment)")
+  public func exists() -> some _ComputedExpression<Bool> {
+    _computed(SQLQueryExpression("EXISTS \(self.queryFragment)"))
   }
 }
 
@@ -818,12 +830,14 @@ extension Table {
   /// Returns a predicate expression indicating whether this table contains any element.
   ///
   /// - Returns: A predicate expression indicating whether this subquery contains any element.
-  public static func exists() -> some QueryExpression<Bool> {
+  public static func exists() -> some _ComputedExpression<Bool> {
     all.exists()
   }
 }
 
-private struct UnaryOperator<QueryValue>: QueryExpression {
+// NB: Embedded Swift has to see this type where a caller stores the opaque result as an existential.
+@usableFromInline
+struct UnaryOperator<QueryValue>: QueryExpression {
   let `operator`: QueryFragment
   let base: QueryFragment
   let separator: QueryFragment
@@ -834,11 +848,13 @@ private struct UnaryOperator<QueryValue>: QueryExpression {
     self.separator = separator
   }
 
+  @usableFromInline
   var queryFragment: QueryFragment {
     "\(`operator`)\(separator)(\(base))"
   }
 }
 
+@usableFromInline
 struct BinaryOperator<QueryValue>: QueryExpression {
   let lhs: QueryFragment
   let `operator`: QueryFragment
@@ -854,21 +870,25 @@ struct BinaryOperator<QueryValue>: QueryExpression {
     self.rhs = rhs.queryFragment
   }
 
+  @usableFromInline
   var queryFragment: QueryFragment {
     "(\(lhs)) \(`operator`) (\(rhs))"
   }
 }
 
-private struct LikeOperator<
+@usableFromInline
+struct LikeOperator<
   LHS: QueryExpression<String>,
   RHS: QueryExpression<String>
 >: QueryExpression {
+  @usableFromInline
   typealias QueryValue = Bool
 
   let string: LHS
   let pattern: RHS
   let escape: Character?
 
+  @usableFromInline
   var queryFragment: QueryFragment {
     var query: QueryFragment = "(\(string.queryFragment) LIKE \(pattern.queryFragment)"
     if let escape {

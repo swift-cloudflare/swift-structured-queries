@@ -1,4 +1,6 @@
-public import Foundation
+#if !hasFeature(Embedded)
+  public import Foundation
+#endif
 
 /// A type that can decode values from a database connection into in-memory representations.
 public protocol QueryDecoder {
@@ -44,31 +46,35 @@ public protocol QueryDecoder {
   /// - Returns: A value of the requested type, or `nil` if the column is `NULL`.
   mutating func decode(_ columnType: Int.Type) throws -> Int?
 
-  /// Decodes a single value of the given type from the current column.
-  ///
-  /// - Parameter columnType: The type to decode as.
-  /// - Returns: A value of the requested type, or `nil` if the column is `NULL`.
-  mutating func decode(_ columnType: Date.Type) throws -> Date?
+  #if !hasFeature(Embedded)
+    /// Decodes a single value of the given type from the current column.
+    ///
+    /// - Parameter columnType: The type to decode as.
+    /// - Returns: A value of the requested type, or `nil` if the column is `NULL`.
+    mutating func decode(_ columnType: Date.Type) throws -> Date?
 
-  /// Decodes a single value of the given type from the current column.
-  ///
-  /// - Parameter columnType: The type to decode as.
-  /// - Returns: A value of the requested type, or `nil` if the column is `NULL`.
-  mutating func decode(_ columnType: UUID.Type) throws -> UUID?
+    /// Decodes a single value of the given type from the current column.
+    ///
+    /// - Parameter columnType: The type to decode as.
+    /// - Returns: A value of the requested type, or `nil` if the column is `NULL`.
+    mutating func decode(_ columnType: UUID.Type) throws -> UUID?
+  #endif
 
-  /// Decodes a single value of the given type starting from the current column.
-  ///
-  /// - Parameter columnType: The type to decode as.
-  /// - Returns: A value of the requested type, or `nil` if the column is `NULL`.
-  mutating func decode<T: QueryRepresentable>(_ columnType: T.Type) throws -> T.QueryOutput?
+  #if !hasFeature(Embedded)
+    /// Decodes a single value of the given type starting from the current column.
+    ///
+    /// - Parameter columnType: The type to decode as.
+    /// - Returns: A value of the requested type, or `nil` if the column is `NULL`.
+    mutating func decode<T: QueryRepresentable>(_ columnType: T.Type) throws -> T.QueryOutput?
 
-  /// Decodes a single value for the given table column starting from the current column.
-  ///
-  /// - Parameter column: The table column to decode.
-  /// - Returns: A value of the column's type, or `nil` if the column is `NULL`.
-  mutating func decode<Column: _TableColumnExpression>(
-    _ column: Column
-  ) throws -> Column.Value.QueryOutput?
+    /// Decodes a single value for the given table column starting from the current column.
+    ///
+    /// - Parameter column: The table column to decode.
+    /// - Returns: A value of the column's type, or `nil` if the column is `NULL`.
+    mutating func decode<Column: _TableColumnExpression>(
+      _ column: Column
+    ) throws -> Column.Value.QueryOutput?
+  #endif
 }
 
 extension QueryDecoder {
@@ -84,17 +90,19 @@ extension QueryDecoder {
     try T?(decoder: &self)?.queryOutput
   }
 
-  /// Decodes a single tuple of the given type starting from the current column.
-  ///
-  /// - Parameter columnTypes: The types to decode as.
-  /// - Returns: A tuple of the requested types.
-  @inlinable
-  @inline(__always)
-  public mutating func decodeColumns<each T: QueryRepresentable>(
-    _ columnTypes: (repeat each T).Type
-  ) throws -> (repeat (each T).QueryOutput) {
-    try (repeat (each T)(decoder: &self).queryOutput)
-  }
+  #if !hasFeature(Embedded)
+    /// Decodes a single tuple of the given type starting from the current column.
+    ///
+    /// - Parameter columnTypes: The types to decode as.
+    /// - Returns: A tuple of the requested types.
+    @inlinable
+    @inline(__always)
+    public mutating func decodeColumns<each T: QueryRepresentable>(
+      _ columnTypes: (repeat each T).Type
+    ) throws -> (repeat (each T).QueryOutput) {
+      try (repeat (each T)(decoder: &self).queryOutput)
+    }
+  #endif
 
   @inlinable
   @inline(__always)

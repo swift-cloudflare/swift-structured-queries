@@ -13,7 +13,7 @@ extension QueryExpression where QueryValue == Bool {
   /// - Returns: A predicate expression of the given likelihood.
   public func likelihood(
     _ probability: some QueryExpression<some FloatingPoint>
-  ) -> some QueryExpression<QueryValue> {
+  ) -> some _ComputedExpression<QueryValue> {
     QueryFunction("likelihood", self, probability)
   }
 
@@ -26,7 +26,7 @@ extension QueryExpression where QueryValue == Bool {
   /// ```
   ///
   /// - Returns: A likely predicate expression.
-  public func likely() -> some QueryExpression<QueryValue> {
+  public func likely() -> some _ComputedExpression<QueryValue> {
     QueryFunction("likely", self)
   }
 
@@ -39,7 +39,7 @@ extension QueryExpression where QueryValue == Bool {
   /// ```
   ///
   /// - Returns: An unlikely predicate expression.
-  public func unlikely() -> some QueryExpression<QueryValue> {
+  public func unlikely() -> some _ComputedExpression<QueryValue> {
     QueryFunction("unlikely", self)
   }
 }
@@ -53,7 +53,7 @@ extension QueryExpression where QueryValue: BinaryInteger {
   /// ```
   ///
   /// - Returns: A blob expression of the `randomblob` function wrapping the given integer.
-  public func randomblob() -> some QueryExpression<[UInt8]> {
+  public func randomblob() -> some _ComputedExpression<[UInt8]> {
     QueryFunction("randomblob", self)
   }
 
@@ -65,7 +65,7 @@ extension QueryExpression where QueryValue: BinaryInteger {
   /// ```
   ///
   /// - Returns: A blob expression of the `zeroblob` function wrapping the given integer.
-  public func zeroblob() -> some QueryExpression<[UInt8]> {
+  public func zeroblob() -> some _ComputedExpression<[UInt8]> {
     QueryFunction("zeroblob", self)
   }
 }
@@ -74,7 +74,7 @@ extension QueryExpression where QueryValue: _OptionalPromotable<String?> {
   /// Wraps this string query expression with the `unicode` function.
   ///
   /// - Returns: An optional integer expression of the `unicode` function wrapping this expression.
-  public func unicode() -> some QueryExpression<Int?> {
+  public func unicode() -> some _ComputedExpression<Int?> {
     QueryFunction("unicode", self)
   }
 }
@@ -84,7 +84,7 @@ where QueryValue: _OptionalPromotable, QueryValue._Optionalized.Wrapped: Numeric
   /// Wraps this numeric query expression with the `sign` function.
   ///
   /// - Returns: An expression wrapped with the `sign` function.
-  public func sign() -> some QueryExpression<QueryValue> {
+  public func sign() -> some _ComputedExpression<QueryValue> {
     QueryFunction("sign", self)
   }
 }
@@ -99,7 +99,7 @@ extension QueryExpression where QueryValue: _OptionalPromotable<String?> {
   #endif
   public func unhex(
     _ characters: (some QueryExpression<String>)? = String?.none
-  ) -> some QueryExpression<[UInt8]?> {
+  ) -> some _ComputedExpression<[UInt8]?> {
     if let characters {
       return QueryFunction("unhex", self, characters)
     } else {

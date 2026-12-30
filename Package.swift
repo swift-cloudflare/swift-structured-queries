@@ -9,6 +9,22 @@ import PackageDescription
   import Foundation
 #endif
 
+// NB: IssueReporting needs Foundation, which Embedded Swift does not have. A condition cannot tell
+//     Embedded Swift apart, so WebAssembly does without it.
+let platformsWithFoundation: [Platform] = [
+  .android,
+  .driverKit,
+  .iOS,
+  .linux,
+  .macCatalyst,
+  .macOS,
+  .openbsd,
+  .tvOS,
+  .visionOS,
+  .watchOS,
+  .windows,
+]
+
 let package = Package(
   name: "swift-structured-queries",
   platforms: [
@@ -100,7 +116,11 @@ let package = Package(
     .target(
       name: "StructuredQueriesCore",
       dependencies: [
-        .product(name: "IssueReporting", package: "swift-issue-reporting"),
+        .product(
+          name: "IssueReporting",
+          package: "swift-issue-reporting",
+          condition: .when(platforms: platformsWithFoundation)
+        ),
         .product(
           name: "CasePaths",
           package: "swift-case-paths",
@@ -123,6 +143,7 @@ let package = Package(
           condition: .when(traits: ["CasePaths"])
         ),
         .product(name: "SwiftCompilerPlugin", package: "swift-syntax"),
+        .product(name: "SwiftIfConfig", package: "swift-syntax"),
         .product(name: "SwiftSyntaxMacros", package: "swift-syntax"),
       ],
       exclude: ["Symbolic Links/README.md"]
@@ -145,7 +166,11 @@ let package = Package(
           package: "swift-case-paths",
           condition: .when(traits: ["CasePaths"])
         ),
-        .product(name: "IssueReporting", package: "swift-issue-reporting"),
+        .product(
+          name: "IssueReporting",
+          package: "swift-issue-reporting",
+          condition: .when(platforms: platformsWithFoundation)
+        ),
       ]
     ),
     .macro(

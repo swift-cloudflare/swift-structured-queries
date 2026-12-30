@@ -280,6 +280,47 @@ See [Traits] for more information on each of these traits.
 >
 > This bug is fixed in Swift 6.3, where the explicit dependencies can be omitted.
 
+## Embedded Swift
+
+`StructuredQueries` and `StructuredQueriesSQLite` build with
+[Embedded Swift](https://docs.swift.org/embedded/documentation/embedded/) 6.4, for example for
+WebAssembly. Tables and queries are written the same way:
+
+```swift
+@Table
+struct Reminder {
+  let id: Int
+  var title = ""
+  var isCompleted = false
+}
+
+Reminder.where { !$0.isCompleted }.order(by: \.title).select { ($0.id, $0.title) }
+```
+
+These parts are missing, because Embedded Swift lacks what they need:
+
+  * `Date`, `UUID`, `Data`, `URL` and everything `Codable`, so also the JSON functions. Embedded Swift
+    has no Foundation. Use the `#sql` macro for the SQL functions.
+  * Full-text search, triggers, database functions and collations, `Values`, `Seeds`, and the
+    `CasePaths` and `Tagged` traits.
+
+A few things differ:
+
+  * A tuple can have up to 10 columns, and a query up to 5 tables. Elsewhere there is no limit. Change
+    the numbers in `Scripts/generate-embedded-overloads.py` and run it for more.
+  * Select columns after joining. A statement that selects columns cannot be joined.
+  * A type that conforms to `AliasName` has to implement `aliasName`.
+  * Convert the result of your own function that returns `some QueryExpression` before you assign it to
+    a column in an update: `$0.title = SQLQueryExpression(titleCased($0.title))`.
+  * Without optimization the compiler crashes for a member of the table after a statement, such as
+    `Reminder.where { … }.incomplete`. Build with `-c release`, or write
+    `.and(Reminder.incomplete)`.
+
+On WebAssembly, issues such as an invalid query are printed instead of reported through
+[IssueReporting](https://github.com/pointfreeco/swift-issue-reporting), and only in debug builds.
+
+`Scripts/test-embedded.sh` checks that queries are the same with and without Embedded Swift.
+
 ## Community
 
 If you want to discuss this library or have a question about how to use it to solve a particular

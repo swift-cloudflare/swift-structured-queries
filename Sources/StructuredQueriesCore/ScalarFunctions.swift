@@ -1,4 +1,6 @@
-import Foundation
+#if !hasFeature(Embedded)
+  import Foundation
+#endif
 
 extension QueryExpression where QueryValue: Collection {
   /// Wraps this expression with the `length` function.
@@ -12,7 +14,7 @@ extension QueryExpression where QueryValue: Collection {
   /// ```
   ///
   /// - Returns: An integer expression of the `length` function wrapping this expression.
-  public func length() -> some QueryExpression<Int> {
+  public func length() -> some _ComputedExpression<Int> {
     QueryFunction("length", self)
   }
 
@@ -41,7 +43,7 @@ extension QueryExpression where QueryValue: FloatingPoint {
   /// - Returns: An expression wrapped with the `round` function.
   public func round(
     _ precision: (some QueryExpression<Int>)? = Int?.none
-  ) -> some QueryExpression<QueryValue> {
+  ) -> some _ComputedExpression<QueryValue> {
     if let precision {
       return QueryFunction("round", self, precision)
     } else {
@@ -55,7 +57,7 @@ where QueryValue: _OptionalPromotable, QueryValue._Optionalized.Wrapped: Numeric
   /// Wraps this numeric query expression with the `abs` function.
   ///
   /// - Returns: An expression wrapped with the `abs` function.
-  public func abs() -> some QueryExpression<QueryValue> {
+  public func abs() -> some _ComputedExpression<QueryValue> {
     QueryFunction("abs", self)
   }
 }
@@ -97,7 +99,7 @@ extension QueryExpression where QueryValue: _OptionalProtocol {
   /// - Returns: A non-optional expression of the `ifnull` function wrapping this expression.
   public func ifnull<W>(
     _ other: some QueryExpression<W>
-  ) -> some QueryExpression<W> where W == QueryValue.Wrapped {
+  ) -> some _ComputedExpression<W> where W == QueryValue.Wrapped {
     QueryFunction("ifnull", self, other)
   }
 
@@ -113,7 +115,7 @@ extension QueryExpression where QueryValue: _OptionalProtocol {
   /// - Returns: An optional expression of the `ifnull` function wrapping this expression.
   public func ifnull(
     _ other: some QueryExpression<QueryValue>
-  ) -> some QueryExpression<QueryValue> {
+  ) -> some _ComputedExpression<QueryValue> {
     QueryFunction("ifnull", self, other)
   }
 
@@ -166,7 +168,8 @@ extension QueryExpression where QueryValue == String {
   /// Wraps this string query expression with the `instr` function.
   ///
   /// - Returns: An integer expression of the `instr` function wrapping this expression.
-  public func instr(_ occurrence: some QueryExpression<QueryValue>) -> some QueryExpression<Int> {
+  public func instr(_ occurrence: some QueryExpression<QueryValue>) -> some _ComputedExpression<Int>
+  {
     QueryFunction("instr", self, occurrence)
   }
 }
@@ -175,7 +178,7 @@ extension QueryExpression where QueryValue: _OptionalPromotable<String?> {
   /// Wraps this string expression with the `lower` function.
   ///
   /// - Returns: An expression wrapped with the `lower` function.
-  public func lower() -> some QueryExpression<QueryValue> {
+  public func lower() -> some _ComputedExpression<QueryValue> {
     QueryFunction("lower", self)
   }
 }
@@ -187,7 +190,7 @@ extension QueryExpression where QueryValue == String {
   /// - Returns: An expression wrapped with the `ltrim` function.
   public func ltrim(
     _ characters: (some QueryExpression<QueryValue>)? = QueryValue?.none
-  ) -> some QueryExpression<QueryValue> {
+  ) -> some _ComputedExpression<QueryValue> {
     if let characters {
       return QueryFunction("ltrim", self, characters)
     } else {
@@ -201,7 +204,7 @@ extension QueryExpression where QueryValue == String {
   #if !SuppressPlatformSQLiteAvailability
     @available(iOS 17, macOS 14, tvOS 17, watchOS 10, *)
   #endif
-  public func octetLength() -> some QueryExpression<Int> {
+  public func octetLength() -> some _ComputedExpression<Int> {
     QueryFunction("octet_length", self)
   }
 }
@@ -210,7 +213,7 @@ extension QueryExpression where QueryValue: _OptionalPromotable<String?> {
   /// Wraps this string expression with the `quote` function.
   ///
   /// - Returns: An expression wrapped with the `quote` function.
-  public func quote() -> some QueryExpression<QueryValue> {
+  public func quote() -> some _ComputedExpression<QueryValue> {
     QueryFunction("quote", self)
   }
 }
@@ -226,7 +229,7 @@ extension QueryExpression where QueryValue == String {
   public func replace(
     _ other: some QueryExpression<QueryValue>,
     _ replacement: some QueryExpression<QueryValue>
-  ) -> some QueryExpression<QueryValue> {
+  ) -> some _ComputedExpression<QueryValue> {
     QueryFunction("replace", self, other, replacement)
   }
 
@@ -236,7 +239,7 @@ extension QueryExpression where QueryValue == String {
   /// - Returns: An expression wrapped with the `rtrim` function.
   public func rtrim(
     _ characters: (some QueryExpression<QueryValue>)? = QueryValue?.none
-  ) -> some QueryExpression<QueryValue> {
+  ) -> some _ComputedExpression<QueryValue> {
     if let characters {
       return QueryFunction("rtrim", self, characters)
     } else {
@@ -254,7 +257,7 @@ extension QueryExpression where QueryValue == String {
   public func substr(
     _ offset: some QueryExpression<Int>,
     _ length: (some QueryExpression<Int>)? = Int?.none
-  ) -> some QueryExpression<QueryValue> {
+  ) -> some _ComputedExpression<QueryValue> {
     if let length {
       return QueryFunction("substr", self, offset, length)
     } else {
@@ -268,7 +271,7 @@ extension QueryExpression where QueryValue == String {
   /// - Returns: An expression wrapped with the `trim` function.
   public func trim(
     _ characters: (some QueryExpression<QueryValue>)? = QueryValue?.none
-  ) -> some QueryExpression<QueryValue> {
+  ) -> some _ComputedExpression<QueryValue> {
     if let characters {
       return QueryFunction("trim", self, characters)
     } else {
@@ -282,7 +285,7 @@ extension QueryExpression where QueryValue: _OptionalPromotable<String?> {
   /// Wraps this string expression with the `upper` function.
   ///
   /// - Returns: An expression wrapped with the `upper` function.
-  public func upper() -> some QueryExpression<QueryValue> {
+  public func upper() -> some _ComputedExpression<QueryValue> {
     QueryFunction("upper", self)
   }
 }
@@ -291,22 +294,25 @@ extension QueryExpression where QueryValue == [UInt8] {
   /// Wraps this blob query expression with the `hex` function.
   ///
   /// - Returns: A string expression of the `hex` function wrapping this expression.
-  public func hex() -> some QueryExpression<String> {
+  public func hex() -> some _ComputedExpression<String> {
     QueryFunction("hex", self)
   }
 }
 
+@usableFromInline
 package struct QueryFunction<QueryValue>: QueryExpression {
   let name: QueryFragment
   let arguments: [QueryFragment]
 
-  package init<each Argument: QueryExpression>(
-    _ name: QueryFragment,
-    _ arguments: repeat each Argument
-  ) {
-    self.name = name
-    self.arguments = Array(repeat each arguments)
-  }
+  #if !hasFeature(Embedded)
+    package init<each Argument: QueryExpression>(
+      _ name: QueryFragment,
+      _ arguments: repeat each Argument
+    ) {
+      self.name = name
+      self.arguments = Array(repeat each arguments)
+    }
+  #endif
 
   public var queryFragment: QueryFragment {
     "\(name)(\(arguments.joined(separator: ", ")))"

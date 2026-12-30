@@ -65,8 +65,12 @@ private struct CompoundSelect<QueryValue>: PartialSelectStatement {
     self.operator = `operator`.queryFragment
     self.rhs = rhs.query
     let tail: any PartialSelectStatement = self.rhs.isEmpty ? lhs : rhs
-    hasUpsertParsingAmbiguity =
-      (tail as? any HasUpsertParsingAmbiguity)?.hasUpsertParsingAmbiguity ?? false
+    #if !hasFeature(Embedded)
+      hasUpsertParsingAmbiguity =
+        (tail as? any HasUpsertParsingAmbiguity)?.hasUpsertParsingAmbiguity ?? false
+    #else
+      hasUpsertParsingAmbiguity = tail._hasUpsertParsingAmbiguity
+    #endif
   }
 
   var query: QueryFragment {
@@ -76,4 +80,10 @@ private struct CompoundSelect<QueryValue>: PartialSelectStatement {
   }
 }
 
-extension CompoundSelect: HasUpsertParsingAmbiguity {}
+#if !hasFeature(Embedded)
+  extension CompoundSelect: HasUpsertParsingAmbiguity {}
+#else
+  extension CompoundSelect {
+    var _hasUpsertParsingAmbiguity: Bool { hasUpsertParsingAmbiguity }
+  }
+#endif

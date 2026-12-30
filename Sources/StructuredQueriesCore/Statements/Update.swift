@@ -39,44 +39,46 @@ extension Table {
 }
 
 extension PrimaryKeyedTable {
-  /// An update statement for the values of a given record.
-  ///
-  /// This method is defined only on ``PrimaryKeyedTable`` conformances (see
-  /// <doc:PrimaryKeyedTables> for more info), and it constructs an update statement that sets
-  /// every field of the row whose ID matches the "id" of the model:
-  ///
-  /// ```swift
-  /// @Table
-  /// struct Tag {
-  ///   let id: Int
-  ///   var name: String
-  /// }
-  ///
-  /// Tag.update(Tag(id: 1, name: "home"))
-  /// // UPDATE "tags" SET "name" = 'home' WHERE "id" = 1
-  /// ```
-  ///
-  /// - Parameter row: A row to update.
-  /// - Returns: An update statement.
-  public static func update(
-    _ row: Self
-  ) -> UpdateOf<Self> {
-    update { updates in
-      for column in TableColumns.writableColumns
-      where !columns.primaryKey._names.contains(column.name) {
-        func open<Root, Value>(_ column: some WritableTableColumnExpression<Root, Value>) {
-          updates.set(
-            column,
-            Value(queryOutput: (row as! Root)[keyPath: column.keyPath]).queryFragment
-          )
+  #if !hasFeature(Embedded)
+    /// An update statement for the values of a given record.
+    ///
+    /// This method is defined only on ``PrimaryKeyedTable`` conformances (see
+    /// <doc:PrimaryKeyedTables> for more info), and it constructs an update statement that sets
+    /// every field of the row whose ID matches the "id" of the model:
+    ///
+    /// ```swift
+    /// @Table
+    /// struct Tag {
+    ///   let id: Int
+    ///   var name: String
+    /// }
+    ///
+    /// Tag.update(Tag(id: 1, name: "home"))
+    /// // UPDATE "tags" SET "name" = 'home' WHERE "id" = 1
+    /// ```
+    ///
+    /// - Parameter row: A row to update.
+    /// - Returns: An update statement.
+    public static func update(
+      _ row: Self
+    ) -> UpdateOf<Self> {
+      update { updates in
+        for column in TableColumns.writableColumns
+        where !columns.primaryKey._names.contains(column.name) {
+          func open<Root, Value>(_ column: some WritableTableColumnExpression<Root, Value>) {
+            updates.set(
+              column,
+              Value(queryOutput: (row as! Root)[keyPath: column.keyPath]).queryFragment
+            )
+          }
+          open(column)
         }
-        open(column)
+      }
+      .where {
+        $0.primaryKey.eq(PrimaryKey(queryOutput: row[keyPath: $0.primaryKey.keyPath]))
       }
     }
-    .where {
-      $0.primaryKey.eq(PrimaryKey(queryOutput: row[keyPath: $0.primaryKey.keyPath]))
-    }
-  }
+  #endif
 }
 
 /// An `UPDATE` statement.
@@ -115,35 +117,39 @@ public struct Update<From: Table, Returning> {
     self.returning = returning
   }
 
-  /// Adds a condition to an update statement.
-  ///
-  /// ```swift
-  /// Reminder.update { $0.isFlagged = true }.where(\.isCompleted)
-  /// // UPDATE "reminders" SET "isFlagged" = 1 WHERE "reminders"."isCompleted"
-  /// ```
-  ///
-  /// - Parameter keyPath: A key path to a Boolean expression to filter by.
-  /// - Returns: A statement with the added predicate.
-  public func `where`(
-    _ keyPath: KeyPath<From.TableColumns, some QueryExpression<some _OptionalPromotable<Bool?>>>
-  ) -> Self {
-    var update = self
-    update.where.append(From.columns[keyPath: keyPath].queryFragment)
-    return update
-  }
+  #if !hasFeature(Embedded)
+    /// Adds a condition to an update statement.
+    ///
+    /// ```swift
+    /// Reminder.update { $0.isFlagged = true }.where(\.isCompleted)
+    /// // UPDATE "reminders" SET "isFlagged" = 1 WHERE "reminders"."isCompleted"
+    /// ```
+    ///
+    /// - Parameter keyPath: A key path to a Boolean expression to filter by.
+    /// - Returns: A statement with the added predicate.
+    public func `where`(
+      _ keyPath: KeyPath<From.TableColumns, some QueryExpression<some _OptionalPromotable<Bool?>>>
+    ) -> Self {
+      var update = self
+      update.where.append(From.columns[keyPath: keyPath].queryFragment)
+      return update
+    }
+  #endif
 
-  /// Adds a condition to an update statement.
-  ///
-  /// - Parameter predicate: A closure that returns a Boolean expression to filter by.
-  /// - Returns: A statement with the added predicate.
-  @_disfavoredOverload
-  public func `where`(
-    _ predicate: (From.TableColumns) -> some QueryExpression<some _OptionalPromotable<Bool?>>
-  ) -> Self {
-    var update = self
-    update.where.append(predicate(From.columns).queryFragment)
-    return update
-  }
+  #if !hasFeature(Embedded)
+    /// Adds a condition to an update statement.
+    ///
+    /// - Parameter predicate: A closure that returns a Boolean expression to filter by.
+    /// - Returns: A statement with the added predicate.
+    @_disfavoredOverload
+    public func `where`(
+      _ predicate: (From.TableColumns) -> some QueryExpression<some _OptionalPromotable<Bool?>>
+    ) -> Self {
+      var update = self
+      update.where.append(predicate(From.columns).queryFragment)
+      return update
+    }
+  #endif
 
   /// Adds a condition to an update statement.
   ///

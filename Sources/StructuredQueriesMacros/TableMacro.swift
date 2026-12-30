@@ -360,7 +360,7 @@ extension TableMacro: ExtensionMacro {
             \(raw: columnQueryValueType?.trimmedDescription ?? "_")\
             >\(raw: tableColumnInitializer)(\
             \(columnName), \
-            keyPath: \\QueryValue.\(identifier)\
+            keyPath: \(context.columnAccessor(identifier))\
             \(raw: defaultParameter)\
             )
             """
@@ -563,7 +563,7 @@ extension TableMacro: ExtensionMacro {
             \(raw: columnQueryValueType.trimmedDescription)\
             >.for(\
             \(columnName), \
-            keyPath: \\QueryValue.\(identifier)\
+            keyPath: \(context.columnAccessor(identifier))\
             \(raw: defaultParameter)\
             )
             """
@@ -903,7 +903,7 @@ extension TableMacro: MemberMacro {
             \(raw: columnQueryValueType?.trimmedDescription ?? "_")\
             >\(raw: tableColumnInitializer)(\
             \(columnName), \
-            keyPath: \\QueryValue.\(identifier)\
+            keyPath: \(context.columnAccessor(identifier))\
             \(raw: defaultParameter)\
             )
             """
@@ -1203,7 +1203,7 @@ extension TableMacro: MemberMacro {
             \(raw: columnQueryValueType.trimmedDescription)\
             >.for(\
             \(columnName), \
-            keyPath: \\QueryValue.\(identifier)\
+            keyPath: \(context.columnAccessor(identifier))\
             \(raw: defaultParameter)\
             )
             """

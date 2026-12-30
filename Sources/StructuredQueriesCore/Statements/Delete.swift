@@ -13,21 +13,23 @@ extension Table {
 }
 
 extension PrimaryKeyedTable {
-  /// A delete statement for a table row.
-  ///
-  /// ```swift
-  /// Reminder.delete(reminder)
-  /// // DELETE FROM "reminders" WHERE "reminders"."id" = 1
-  /// ```
-  ///
-  /// - Parameter row: A row to delete.
-  /// - Returns: A delete statement.
-  public static func delete(_ row: Self) -> DeleteOf<Self> {
-    delete()
-      .where {
-        $0.primaryKey.eq(PrimaryKey(queryOutput: row[keyPath: $0.primaryKey.keyPath]))
-      }
-  }
+  #if !hasFeature(Embedded)
+    /// A delete statement for a table row.
+    ///
+    /// ```swift
+    /// Reminder.delete(reminder)
+    /// // DELETE FROM "reminders" WHERE "reminders"."id" = 1
+    /// ```
+    ///
+    /// - Parameter row: A row to delete.
+    /// - Returns: A delete statement.
+    public static func delete(_ row: Self) -> DeleteOf<Self> {
+      delete()
+        .where {
+          $0.primaryKey.eq(PrimaryKey(queryOutput: row[keyPath: $0.primaryKey.keyPath]))
+        }
+    }
+  #endif
 }
 
 /// A `DELETE` statement.
@@ -44,40 +46,44 @@ public struct Delete<From: Table, Returning> {
     Delete<From, R>(isEmpty: isEmpty, where: `where`, returning: returning)
   }
 
-  /// Adds a condition to a delete statement.
-  ///
-  /// ```swift
-  /// Reminder.delete().where(\.isCompleted)
-  /// // DELETE FROM "reminders" WHERE "reminders"."isCompleted"
-  /// ```
-  ///
-  /// - Parameter keyPath: A key path to a Boolean expression to filter by.
-  /// - Returns: A statement with the added predicate.
-  public func `where`(
-    _ keyPath: KeyPath<From.TableColumns, some QueryExpression<some _OptionalPromotable<Bool?>>>
-  ) -> Self {
-    var update = self
-    update.where.append(From.columns[keyPath: keyPath].queryFragment)
-    return update
-  }
+  #if !hasFeature(Embedded)
+    /// Adds a condition to a delete statement.
+    ///
+    /// ```swift
+    /// Reminder.delete().where(\.isCompleted)
+    /// // DELETE FROM "reminders" WHERE "reminders"."isCompleted"
+    /// ```
+    ///
+    /// - Parameter keyPath: A key path to a Boolean expression to filter by.
+    /// - Returns: A statement with the added predicate.
+    public func `where`(
+      _ keyPath: KeyPath<From.TableColumns, some QueryExpression<some _OptionalPromotable<Bool?>>>
+    ) -> Self {
+      var update = self
+      update.where.append(From.columns[keyPath: keyPath].queryFragment)
+      return update
+    }
+  #endif
 
-  /// Adds a condition to a delete statement.
-  ///
-  /// ```swift
-  /// Reminder.delete().where(\.isCompleted)
-  /// // DELETE FROM "reminders" WHERE "reminders"."isCompleted"
-  /// ```
-  ///
-  /// - Parameter predicate: A closure that returns a Boolean expression to filter by.
-  /// - Returns: A statement with the added predicate.
-  @_disfavoredOverload
-  public func `where`(
-    _ predicate: (From.TableColumns) -> some QueryExpression<some _OptionalPromotable<Bool?>>
-  ) -> Self {
-    var update = self
-    update.where.append(predicate(From.columns).queryFragment)
-    return update
-  }
+  #if !hasFeature(Embedded)
+    /// Adds a condition to a delete statement.
+    ///
+    /// ```swift
+    /// Reminder.delete().where(\.isCompleted)
+    /// // DELETE FROM "reminders" WHERE "reminders"."isCompleted"
+    /// ```
+    ///
+    /// - Parameter predicate: A closure that returns a Boolean expression to filter by.
+    /// - Returns: A statement with the added predicate.
+    @_disfavoredOverload
+    public func `where`(
+      _ predicate: (From.TableColumns) -> some QueryExpression<some _OptionalPromotable<Bool?>>
+    ) -> Self {
+      var update = self
+      update.where.append(predicate(From.columns).queryFragment)
+      return update
+    }
+  #endif
 
   /// Adds a condition to a delete statement.
   ///

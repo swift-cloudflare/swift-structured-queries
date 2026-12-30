@@ -7,53 +7,60 @@ public protocol _TableColumnExpression<Root, Value>: QueryExpression where Value
   /// The default value of the table column.
   var defaultValue: Value.QueryOutput? { get }
 
-  /// The table model key path associated with this table column.
-  var keyPath: KeyPath<Root, Value.QueryOutput> { get }
+  #if !hasFeature(Embedded)
+    /// The table model key path associated with this table column.
+    var keyPath: KeyPath<Root, Value.QueryOutput> { get }
+  #else
+    /// The value of this column in a row. Embedded Swift cannot store the key path instead.
+    func _value(of root: Root) -> Value.QueryOutput
+  #endif
 }
 
-/// A type representing a table column.
-///
-/// This protocol provides type erasure over a table's columns. You should not conform to this
-/// protocol directly.
-public protocol TableColumnExpression<Root, Value>: _TableColumnExpression
-where Value: QueryBindable {
-  /// The name of the table column.
-  var name: String { get }
+#if !hasFeature(Embedded)
+  /// A type representing a table column.
+  ///
+  /// This protocol provides type erasure over a table's columns. You should not conform to this
+  /// protocol directly.
+  public protocol TableColumnExpression<Root, Value>: _TableColumnExpression
+  where Value: QueryBindable {
+    /// The name of the table column.
+    var name: String { get }
 
-  func _aliased<Name: AliasName>(
-    _ alias: Name.Type
-  ) -> any TableColumnExpression<TableAlias<Root, Name>, Value>
-}
-
-extension TableColumnExpression {
-  public var _names: [String] { [name] }
-
-  package var returningFragment: QueryFragment {
-    Value.queryFragment(decoding: "\(quote: name)")
+    func _aliased<Name: AliasName>(
+      _ alias: Name.Type
+    ) -> any TableColumnExpression<TableAlias<Root, Name>, Value>
   }
-}
 
-/// A type representing a _writable_ table column, _i.e._ not a generated column.
-public protocol WritableTableColumnExpression<Root, Value>: TableColumnExpression {
-  func _aliased<Name: AliasName>(
-    _ alias: Name.Type
-  ) -> any WritableTableColumnExpression<TableAlias<Root, Name>, Value>
-}
+  extension TableColumnExpression {
+    public var _names: [String] { [name] }
 
-extension WritableTableColumnExpression {
-  public func _aliased<Name: AliasName>(
-    _ alias: Name.Type
-  ) -> any TableColumnExpression<TableAlias<Root, Name>, Value> {
-    _aliased(alias)
+    package var returningFragment: QueryFragment {
+      Value.queryFragment(decoding: "\(quote: name)")
+    }
   }
-}
+
+  /// A type representing a _writable_ table column, _i.e._ not a generated column.
+  public protocol WritableTableColumnExpression<Root, Value>: TableColumnExpression {
+    func _aliased<Name: AliasName>(
+      _ alias: Name.Type
+    ) -> any WritableTableColumnExpression<TableAlias<Root, Name>, Value>
+  }
+
+  extension WritableTableColumnExpression {
+    public func _aliased<Name: AliasName>(
+      _ alias: Name.Type
+    ) -> any TableColumnExpression<TableAlias<Root, Name>, Value> {
+      _aliased(alias)
+    }
+  }
+#endif
 
 /// A type representing a table column.
 ///
 /// Don't create instances of this value directly. Instead, use the `@Table` and `@Column` macros
 /// to generate values of this type.
 public struct TableColumn<Root: Table, Value: QueryRepresentable & QueryBindable>:
-  WritableTableColumnExpression
+  _TableColumnExpression, WritableTableColumnExpression
 {
   public typealias QueryValue = Value
 
@@ -62,48 +69,68 @@ public struct TableColumn<Root: Table, Value: QueryRepresentable & QueryBindable
   @usableFromInline
   let _defaultValue: () -> Value.QueryOutput?
 
-  @usableFromInline
-  let _keyPath: () -> KeyPath<Root, Value.QueryOutput>
+  #if !hasFeature(Embedded)
+    @usableFromInline
+    let _keyPath: () -> KeyPath<Root, Value.QueryOutput>
+  #else
+    let _get: (Root) -> Value.QueryOutput
+  #endif
 
   public var defaultValue: Value.QueryOutput? { _defaultValue() }
 
-  public var keyPath: KeyPath<Root, Value.QueryOutput> { _keyPath() }
+  #if !hasFeature(Embedded)
+    public var keyPath: KeyPath<Root, Value.QueryOutput> { _keyPath() }
 
-  @inlinable
-  public init(
-    _ name: String,
-    keyPath: @autoclosure @escaping () -> KeyPath<Root, Value.QueryOutput>,
-    default defaultValue: @autoclosure @escaping () -> Value.QueryOutput? = nil
-  ) {
-    self.name = name
-    self._defaultValue = defaultValue
-    self._keyPath = keyPath
-  }
+    @inlinable
+    public init(
+      _ name: String,
+      keyPath: @autoclosure @escaping () -> KeyPath<Root, Value.QueryOutput>,
+      default defaultValue: @autoclosure @escaping () -> Value.QueryOutput? = nil
+    ) {
+      self.name = name
+      self._defaultValue = defaultValue
+      self._keyPath = keyPath
+    }
 
-  @inlinable
-  public init(
-    _ name: String,
-    keyPath: @autoclosure @escaping () -> KeyPath<Root, Value>,
-    default defaultValue: @autoclosure @escaping () -> Value? = nil
-  ) where Value == Value.QueryOutput {
-    self.name = name
-    self._defaultValue = defaultValue
-    self._keyPath = keyPath
-  }
+    @inlinable
+    public init(
+      _ name: String,
+      keyPath: @autoclosure @escaping () -> KeyPath<Root, Value>,
+      default defaultValue: @autoclosure @escaping () -> Value? = nil
+    ) where Value == Value.QueryOutput {
+      self.name = name
+      self._defaultValue = defaultValue
+      self._keyPath = keyPath
+    }
+  #else
+    public init(
+      _ name: String,
+      keyPath get: @escaping (Root) -> Value.QueryOutput,
+      default defaultValue: @autoclosure @escaping () -> Value.QueryOutput? = nil
+    ) {
+      self.name = name
+      self._defaultValue = defaultValue
+      self._get = get
+    }
+
+    public func _value(of root: Root) -> Value.QueryOutput { _get(root) }
+  #endif
 
   public var queryFragment: QueryFragment {
     let column: QueryFragment = "\(Root.self).\(quote: name)"
     return _isSelecting ? Value.queryFragment(decoding: column) : column
   }
 
-  public func _aliased<Name>(
-    _ alias: Name.Type
-  ) -> any WritableTableColumnExpression<TableAlias<Root, Name>, Value> {
-    TableColumn<TableAlias<Root, Name>, Value>(
-      name,
-      keyPath: \.[member: \Value.self, column: keyPath]
-    )
-  }
+  #if !hasFeature(Embedded)
+    public func _aliased<Name>(
+      _ alias: Name.Type
+    ) -> any WritableTableColumnExpression<TableAlias<Root, Name>, Value> {
+      TableColumn<TableAlias<Root, Name>, Value>(
+        name,
+        keyPath: \.[member: \Value.self, column: keyPath]
+      )
+    }
+  #endif
 
   public var _allColumns: [any TableColumnExpression] { [self] }
 
@@ -111,54 +138,85 @@ public struct TableColumn<Root: Table, Value: QueryRepresentable & QueryBindable
 }
 
 public enum _TableColumn<Root: Table, Value: QueryRepresentable> {
-  @inlinable
-  public static func `for`(
-    _ name: String,
-    keyPath: @autoclosure @escaping () -> KeyPath<Root, Value.QueryOutput>,
-    default defaultValue: @autoclosure @escaping () -> Value.QueryOutput? = nil
-  ) -> TableColumn<Root, Value>
-  where Value: QueryBindable {
-    TableColumn(name, keyPath: keyPath(), default: defaultValue())
-  }
+  #if !hasFeature(Embedded)
+    @inlinable
+    public static func `for`(
+      _ name: String,
+      keyPath: @autoclosure @escaping () -> KeyPath<Root, Value.QueryOutput>,
+      default defaultValue: @autoclosure @escaping () -> Value.QueryOutput? = nil
+    ) -> TableColumn<Root, Value>
+    where Value: QueryBindable {
+      TableColumn(name, keyPath: keyPath(), default: defaultValue())
+    }
 
-  @inlinable
-  public static func `for`(
-    _ name: String,
-    keyPath: @autoclosure @escaping () -> KeyPath<Root, Value>,
-    default defaultValue: @autoclosure @escaping () -> Value? = nil
-  ) -> TableColumn<Root, Value>
-  where Value: QueryBindable, Value == Value.QueryOutput {
-    TableColumn(name, keyPath: keyPath(), default: defaultValue())
-  }
+    @inlinable
+    public static func `for`(
+      _ name: String,
+      keyPath: @autoclosure @escaping () -> KeyPath<Root, Value>,
+      default defaultValue: @autoclosure @escaping () -> Value? = nil
+    ) -> TableColumn<Root, Value>
+    where Value: QueryBindable, Value == Value.QueryOutput {
+      TableColumn(name, keyPath: keyPath(), default: defaultValue())
+    }
 
-  @_disfavoredOverload
-  public static func `for`(
-    _ name: String,
-    keyPath: @autoclosure @escaping () -> KeyPath<Root, Value.QueryOutput>,
-    default defaultValue: @autoclosure @escaping () -> Value.QueryOutput? = nil
-  ) -> ColumnGroup<Root, Value>
-  where Value: Table, Value.QueryOutput: Table {
-    ColumnGroup(name, keyPath: keyPath(), default: defaultValue())
-  }
+    @_disfavoredOverload
+    public static func `for`(
+      _ name: String,
+      keyPath: @autoclosure @escaping () -> KeyPath<Root, Value.QueryOutput>,
+      default defaultValue: @autoclosure @escaping () -> Value.QueryOutput? = nil
+    ) -> ColumnGroup<Root, Value>
+    where Value: Table, Value.QueryOutput: Table {
+      ColumnGroup(name, keyPath: keyPath(), default: defaultValue())
+    }
 
-  @_disfavoredOverload
-  public static func `for`(
-    _ name: String,
-    keyPath: KeyPath<Root, Value>,
-    default defaultValue: Value? = nil
-  ) -> ColumnGroup<Root, Value>
-  where Value: Table, Value == Value.QueryOutput {
-    ColumnGroup(name, keyPath: keyPath, default: defaultValue)
-  }
+    @_disfavoredOverload
+    public static func `for`(
+      _ name: String,
+      keyPath: KeyPath<Root, Value>,
+      default defaultValue: Value? = nil
+    ) -> ColumnGroup<Root, Value>
+    where Value: Table, Value == Value.QueryOutput {
+      ColumnGroup(name, keyPath: keyPath, default: defaultValue)
+    }
 
-  public static func `for`<Wrapped>(
-    _ name: String,
-    keyPath: @autoclosure @escaping () -> KeyPath<Root, Value.QueryOutput>,
-    default defaultValue: @autoclosure @escaping () -> Value.QueryOutput? = nil
-  ) -> OptionalColumnGroup<Root, Wrapped>
-  where Value == Wrapped?, Wrapped: Table, Wrapped.QueryOutput: Table {
-    OptionalColumnGroup(base: ColumnGroup(name, keyPath: keyPath(), default: defaultValue()))
-  }
+    public static func `for`<Wrapped>(
+      _ name: String,
+      keyPath: @autoclosure @escaping () -> KeyPath<Root, Value.QueryOutput>,
+      default defaultValue: @autoclosure @escaping () -> Value.QueryOutput? = nil
+    ) -> OptionalColumnGroup<Root, Wrapped>
+    where Value == Wrapped?, Wrapped: Table, Wrapped.QueryOutput: Table {
+      OptionalColumnGroup(base: ColumnGroup(name, keyPath: keyPath(), default: defaultValue()))
+    }
+  #else
+    // The macros pass a key path literal, which the compiler turns into a function here.
+    public static func `for`(
+      _ name: String,
+      keyPath get: @escaping (Root) -> Value.QueryOutput,
+      default defaultValue: @autoclosure @escaping () -> Value.QueryOutput? = nil
+    ) -> TableColumn<Root, Value>
+    where Value: QueryBindable {
+      TableColumn(name, keyPath: get, default: defaultValue())
+    }
+
+    @_disfavoredOverload
+    public static func `for`(
+      _ name: String,
+      keyPath get: @escaping (Root) -> Value.QueryOutput,
+      default defaultValue: @autoclosure @escaping () -> Value.QueryOutput? = nil
+    ) -> ColumnGroup<Root, Value>
+    where Value: Table, Value.QueryOutput: Table {
+      ColumnGroup(name, keyPath: get, default: defaultValue())
+    }
+
+    public static func `for`<Wrapped>(
+      _ name: String,
+      keyPath get: @escaping (Root) -> Value.QueryOutput,
+      default defaultValue: @autoclosure @escaping () -> Value.QueryOutput? = nil
+    ) -> OptionalColumnGroup<Root, Wrapped>
+    where Value == Wrapped?, Wrapped: Table, Wrapped.QueryOutput: Table {
+      OptionalColumnGroup(base: ColumnGroup(name, keyPath: get, default: defaultValue()))
+    }
+  #endif
 }
 
 /// A type that describes how a table column is generated (_e.g._, SQLite generated columns).
@@ -178,7 +236,7 @@ public enum GeneratedColumnStorage {
 /// Don't create instances of this value directly. Instead, use the `@Table` and `@Column` macros
 /// to generate values of this type.
 public struct GeneratedColumn<Root: Table, Value: QueryRepresentable & QueryBindable>:
-  TableColumnExpression
+  _TableColumnExpression, TableColumnExpression
 {
   public typealias QueryValue = Value
 
@@ -187,48 +245,68 @@ public struct GeneratedColumn<Root: Table, Value: QueryRepresentable & QueryBind
   @usableFromInline
   let _defaultValue: () -> Value.QueryOutput?
 
-  @usableFromInline
-  let _keyPath: () -> KeyPath<Root, Value.QueryOutput>
+  #if !hasFeature(Embedded)
+    @usableFromInline
+    let _keyPath: () -> KeyPath<Root, Value.QueryOutput>
+  #else
+    let _get: (Root) -> Value.QueryOutput
+  #endif
 
   public var defaultValue: Value.QueryOutput? { _defaultValue() }
 
-  public var keyPath: KeyPath<Root, Value.QueryOutput> { _keyPath() }
+  #if !hasFeature(Embedded)
+    public var keyPath: KeyPath<Root, Value.QueryOutput> { _keyPath() }
 
-  @inlinable
-  public init(
-    _ name: String,
-    keyPath: @autoclosure @escaping () -> KeyPath<Root, Value.QueryOutput>,
-    default defaultValue: @autoclosure @escaping () -> Value.QueryOutput? = nil
-  ) {
-    self.name = name
-    self._defaultValue = defaultValue
-    self._keyPath = keyPath
-  }
+    @inlinable
+    public init(
+      _ name: String,
+      keyPath: @autoclosure @escaping () -> KeyPath<Root, Value.QueryOutput>,
+      default defaultValue: @autoclosure @escaping () -> Value.QueryOutput? = nil
+    ) {
+      self.name = name
+      self._defaultValue = defaultValue
+      self._keyPath = keyPath
+    }
 
-  @inlinable
-  public init(
-    _ name: String,
-    keyPath: @autoclosure @escaping () -> KeyPath<Root, Value.QueryOutput>,
-    default defaultValue: @autoclosure @escaping () -> Value? = nil
-  ) where Value == Value.QueryOutput {
-    self.name = name
-    self._defaultValue = defaultValue
-    self._keyPath = keyPath
-  }
+    @inlinable
+    public init(
+      _ name: String,
+      keyPath: @autoclosure @escaping () -> KeyPath<Root, Value.QueryOutput>,
+      default defaultValue: @autoclosure @escaping () -> Value? = nil
+    ) where Value == Value.QueryOutput {
+      self.name = name
+      self._defaultValue = defaultValue
+      self._keyPath = keyPath
+    }
+  #else
+    public init(
+      _ name: String,
+      keyPath get: @escaping (Root) -> Value.QueryOutput,
+      default defaultValue: @autoclosure @escaping () -> Value.QueryOutput? = nil
+    ) {
+      self.name = name
+      self._defaultValue = defaultValue
+      self._get = get
+    }
+
+    public func _value(of root: Root) -> Value.QueryOutput { _get(root) }
+  #endif
 
   public var queryFragment: QueryFragment {
     let column: QueryFragment = "\(Root.self).\(quote: name)"
     return _isSelecting ? Value.queryFragment(decoding: column) : column
   }
 
-  public func _aliased<Name>(
-    _ alias: Name.Type
-  ) -> any TableColumnExpression<TableAlias<Root, Name>, Value> {
-    TableColumn<TableAlias<Root, Name>, Value>(
-      name,
-      keyPath: \.[member: \Value.self, column: keyPath]
-    )
-  }
+  #if !hasFeature(Embedded)
+    public func _aliased<Name>(
+      _ alias: Name.Type
+    ) -> any TableColumnExpression<TableAlias<Root, Name>, Value> {
+      TableColumn<TableAlias<Root, Name>, Value>(
+        name,
+        keyPath: \.[member: \Value.self, column: keyPath]
+      )
+    }
+  #endif
 
   public var _allColumns: [any TableColumnExpression] { [self] }
 }

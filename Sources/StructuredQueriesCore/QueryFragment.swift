@@ -1,5 +1,9 @@
-import Foundation
-import IssueReporting
+#if !hasFeature(Embedded)
+  import Foundation
+#endif
+#if canImport(IssueReporting)
+  import IssueReporting
+#endif
 
 /// A type representing a SQL string and its bindings.
 ///
@@ -196,20 +200,22 @@ extension QueryFragment: ExpressibleByStringInterpolation {
           $0.append("\(raw: bool ? 1 : 0)")
         case .double(let double):
           $0.append("\(raw: double)")
-        case .date(let date):
-          reportIssue(
-            """
-            Swift Date values should not be bound to a '\(statementType)' statement. Specify dates \
-            using the '#sql' macro, instead. For example, the current date:
+        #if !hasFeature(Embedded)
+          case .date(let date):
+            reportIssue(
+              """
+              Swift Date values should not be bound to a '\(statementType)' statement. Specify dates \
+              using the '#sql' macro, instead. For example, the current date:
 
-                #sql("datetime()")
+                  #sql("datetime()")
 
-            Or a constant date:
+              Or a constant date:
 
-                #sql("'2018-01-29 00:08:00'")
-            """
-          )
-          $0.append("\(quote: date.iso8601String, delimiter: .text)")
+                  #sql("'2018-01-29 00:08:00'")
+              """
+            )
+            $0.append("\(quote: date.iso8601String, delimiter: .text)")
+        #endif
         case .int(let int):
           $0.append("\(raw: int)")
         case .null:
@@ -218,20 +224,22 @@ extension QueryFragment: ExpressibleByStringInterpolation {
           $0.append("\(quote: string, delimiter: .text)")
         case .uint(let uint):
           $0.append("\(raw: uint)")
-        case .uuid(let uuid):
-          reportIssue(
-            """
-            Swift UUID values should not be bound to a '\(statementType)' statement. Specify UUIDs \
-            using the '#sql' macro, instead. For example, a random UUID:
+        #if !hasFeature(Embedded)
+          case .uuid(let uuid):
+            reportIssue(
+              """
+              Swift UUID values should not be bound to a '\(statementType)' statement. Specify UUIDs \
+              using the '#sql' macro, instead. For example, a random UUID:
 
-                #sql("uuid()")
+                  #sql("uuid()")
 
-            Or a constant UUID:
+              Or a constant UUID:
 
-                #sql("'00000000-0000-0000-0000-000000000000'")
-            """
-          )
-          $0.append("\(quote: uuid.uuidString.lowercased(), delimiter: .text)")
+                  #sql("'00000000-0000-0000-0000-000000000000'")
+              """
+            )
+            $0.append("\(quote: uuid.uuidString.lowercased(), delimiter: .text)")
+        #endif
         case .invalid(let error):
           $0.append("\(.invalid(error.underlyingError))")
         }
@@ -355,7 +363,7 @@ extension QueryFragment: ExpressibleByStringInterpolation {
 
     public mutating func appendInterpolation(bind expression: (some QueryExpression)?) {
       appendInterpolation(
-        expression.map(\.queryFragment)
+        expression.map { $0.queryFragment }
           ?? QueryFragment(segments: [.binding(.null)])
       )
     }

@@ -29,17 +29,19 @@ extension TableDraft where SourceTable: PrimaryKeyedTable {
 }
 
 extension TableDraft {
-  public static subscript(
-    dynamicMember keyPath: KeyPath<SourceTable.Type, some Statement<SourceTable>>
-  ) -> some Statement<Self> {
-    SQLQueryExpression("\(SourceTable.self[keyPath: keyPath])")
-  }
+  #if !hasFeature(Embedded)
+    public static subscript(
+      dynamicMember keyPath: KeyPath<SourceTable.Type, some Statement<SourceTable>>
+    ) -> some Statement<Self> {
+      SQLQueryExpression("\(SourceTable.self[keyPath: keyPath])")
+    }
 
-  public static subscript(
-    dynamicMember keyPath: KeyPath<SourceTable.Type, some SelectStatementOf<SourceTable>>
-  ) -> SelectOf<Self> {
-    unsafeBitCast(SourceTable.self[keyPath: keyPath].asSelect(), to: SelectOf<Self>.self)
-  }
+    public static subscript(
+      dynamicMember keyPath: KeyPath<SourceTable.Type, some SelectStatementOf<SourceTable>>
+    ) -> SelectOf<Self> {
+      unsafeBitCast(SourceTable.self[keyPath: keyPath].asSelect(), to: SelectOf<Self>.self)
+    }
+  #endif
 
   public static var all: SelectOf<Self> {
     unsafeBitCast(SourceTable.all.asSelect(), to: SelectOf<Self>.self)
@@ -69,14 +71,17 @@ where QueryValue: PrimaryKeyedTable {
 }
 
 extension TableDefinition where QueryValue: TableDraft {
-  public subscript<Member>(
-    dynamicMember keyPath: KeyPath<QueryValue.SourceTable.TableColumns, Member>
-  ) -> Member {
-    QueryValue.SourceTable.columns[keyPath: keyPath]
-  }
+  #if !hasFeature(Embedded)
+    public subscript<Member>(
+      dynamicMember keyPath: KeyPath<QueryValue.SourceTable.TableColumns, Member>
+    ) -> Member {
+      QueryValue.SourceTable.columns[keyPath: keyPath]
+    }
+  #endif
 }
 
-extension PrimaryKeyedTableDefinition where PrimaryColumn: TableColumnExpression {
+extension PrimaryKeyedTableDefinition
+where PrimaryColumn: TableColumnExpression, PrimaryKey: QueryBindable {
   /// A query expression representing the number of rows in this table.
   ///
   /// - Parameters:
@@ -87,7 +92,7 @@ extension PrimaryKeyedTableDefinition where PrimaryColumn: TableColumnExpression
   public func count(
     distinct isDistinct: Bool = false,
     filter: (some QueryExpression<Bool>)? = Bool?.none
-  ) -> some QueryExpression<Int> {
+  ) -> some _ComputedExpression<Int> {
     primaryKey.count(distinct: isDistinct, filter: filter)
   }
 }
@@ -113,9 +118,11 @@ extension PrimaryKeyedTable {
     Self.where { $0.primaryKey.in(primaryKeys) }
   }
 
-  public var primaryKey: PrimaryKey.QueryOutput {
-    self[keyPath: Self.columns.primaryKey.keyPath]
-  }
+  #if !hasFeature(Embedded)
+    public var primaryKey: PrimaryKey.QueryOutput {
+      self[keyPath: Self.columns.primaryKey.keyPath]
+    }
+  #endif
 }
 
 extension TableDraft where SourceTable: PrimaryKeyedTable {

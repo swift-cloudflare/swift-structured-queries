@@ -25,6 +25,49 @@ extension QueryExpression {
   }
 }
 
-public func _columnWidth<Root, Value: QueryExpression>(_ keyPath: KeyPath<Root, Value>) -> Int {
-  Value._columnWidth
-}
+#if !hasFeature(Embedded)
+  public func _columnWidth<Root, Value: QueryExpression>(_ keyPath: KeyPath<Root, Value>) -> Int {
+    Value._columnWidth
+  }
+#endif
+
+#if !hasFeature(Embedded)
+  /// The type of expressions that operators and functions make.
+  public typealias _ComputedExpression<QueryValue> = QueryExpression<QueryValue>
+
+  func _computed<QueryValue>(
+    _ expression: SQLQueryExpression<QueryValue>
+  ) -> SQLQueryExpression<QueryValue> {
+    expression
+  }
+#else
+  /// An expression that is not a plain value, such as `1`.
+  ///
+  /// `Updates` tells the two apart. See `Updates+Embedded.swift`.
+  public protocol _ComputedExpression<QueryValue>: QueryExpression {}
+
+  extension AggregateFunctionExpression: _ComputedExpression {}
+  extension BinaryOperator: _ComputedExpression {}
+  extension BindQueryExpression: _ComputedExpression {}
+  extension Cases: _ComputedExpression {}
+  extension CoalesceFunction: _ComputedExpression {}
+  extension GeneratedColumn: _ComputedExpression {}
+  extension LikeOperator: _ComputedExpression {}
+  extension QueryFunction: _ComputedExpression {}
+  extension Select: _ComputedExpression where From: Table {}
+  extension TableColumn: _ComputedExpression {}
+  extension UnaryOperator: _ComputedExpression {}
+
+  // NB: Not 'SQLQueryExpression' itself, because 'Updates' already has an overload for it.
+  @usableFromInline
+  struct _ComputedSQLExpression<QueryValue>: _ComputedExpression {
+    @usableFromInline
+    let queryFragment: QueryFragment
+  }
+
+  func _computed<QueryValue>(
+    _ expression: SQLQueryExpression<QueryValue>
+  ) -> _ComputedSQLExpression<QueryValue> {
+    _ComputedSQLExpression(queryFragment: expression.queryFragment)
+  }
+#endif

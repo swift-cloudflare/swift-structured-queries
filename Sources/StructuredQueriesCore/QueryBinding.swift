@@ -1,4 +1,6 @@
-public import Foundation
+#if !hasFeature(Embedded)
+  public import Foundation
+#endif
 
 /// A type that enumerates the values that can be bound to the parameters of a SQL statement.
 public enum QueryBinding: Hashable, Sendable {
@@ -11,8 +13,10 @@ public enum QueryBinding: Hashable, Sendable {
   /// A value that should be bound to a statement as a double.
   case double(Double)
 
-  /// A value that should be bound to a statement as a date.
-  case date(Date)
+  #if !hasFeature(Embedded)
+    /// A value that should be bound to a statement as a date.
+    case date(Date)
+  #endif
 
   /// A value that should be bound to a statement as an integer.
   case int(Int64)
@@ -26,8 +30,10 @@ public enum QueryBinding: Hashable, Sendable {
   /// A value that should be bound to a statement as an unsigned integer.
   case uint(UInt64)
 
-  /// A value that should be bound to a statement as a unique identifier.
-  case uuid(UUID)
+  #if !hasFeature(Embedded)
+    /// A value that should be bound to a statement as a unique identifier.
+    case uuid(UUID)
+  #endif
 
   /// An error describing why a value cannot be bound to a statement.
   case invalid(QueryBindingError)
@@ -59,8 +65,10 @@ extension QueryBinding: CustomDebugStringConvertible {
         .quoted(.text)
     case .bool(let bool):
       return bool ? "1" : "0"
-    case .date(let date):
-      return date.iso8601String.quoted(.text)
+    #if !hasFeature(Embedded)
+      case .date(let date):
+        return date.iso8601String.quoted(.text)
+    #endif
     case .double(let double):
       return "\(double)"
     case .int(let int):
@@ -71,10 +79,16 @@ extension QueryBinding: CustomDebugStringConvertible {
       return text.quoted(.text)
     case .uint(let uint):
       return "\(uint)"
-    case .uuid(let uuid):
-      return uuid.uuidString.lowercased().quoted(.text)
+    #if !hasFeature(Embedded)
+      case .uuid(let uuid):
+        return uuid.uuidString.lowercased().quoted(.text)
+    #endif
     case .invalid(let error):
-      return "<invalid: \(error.underlyingError.localizedDescription)>"
+      #if !hasFeature(Embedded)
+        return "<invalid: \(error.underlyingError.localizedDescription)>"
+      #else
+        return "<invalid>"
+      #endif
     }
   }
 }

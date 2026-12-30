@@ -1,4 +1,6 @@
-import Foundation
+#if !hasFeature(Embedded)
+  import Foundation
+#endif
 
 /// A type that can be represented in a query and decoded to a Swift type.
 ///
@@ -72,7 +74,9 @@ extension QueryRepresentable where Self: QueryDecodable, Self == QueryOutput {
   }
 }
 
-extension [UInt8]: QueryRepresentable {}
+#if !hasFeature(Embedded)
+  extension [UInt8]: QueryRepresentable {}
+#endif
 
 extension Bool: QueryRepresentable {
   public static func _queryFragment(jsonEncoding queryFragment: QueryFragment) -> QueryFragment {

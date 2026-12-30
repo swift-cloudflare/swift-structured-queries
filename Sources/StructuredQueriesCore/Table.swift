@@ -123,43 +123,46 @@ extension Table {
     columns.queryFragment
   }
 
-  /// Returns a table column to the resulting value of a given key path.
-  ///
-  /// Allows, _e.g._ `Reminder.columns.id` to be abbreviated `Reminder.id`, which is useful when
-  /// constructing statements using the `#sql` macro:
-  ///
-  /// ```swift
-  /// #sql("SELECT \(Reminder.id) FROM \(Reminder.self)", as: Int.self)
-  /// // SELECT "reminders"."id" FROM "reminders"
-  /// ```
-  public static subscript<Member: _TableColumnExpression>(
-    dynamicMember keyPath: KeyPath<TableColumns, Member>
-  ) -> Member {
-    columns[keyPath: keyPath]
-  }
-
-  public var query: QueryFragment {
-    func open<Root, Value>(_ column: some TableColumnExpression<Root, Value>) -> QueryFragment {
-      let value = Value(queryOutput: (self as! Root)[keyPath: column.keyPath])
-      return "\(value) AS \(quote: column.name)"
+  #if !hasFeature(Embedded)
+    /// Returns a table column to the resulting value of a given key path.
+    ///
+    /// Allows, _e.g._ `Reminder.columns.id` to be abbreviated `Reminder.id`, which is useful when
+    /// constructing statements using the `#sql` macro:
+    ///
+    /// ```swift
+    /// #sql("SELECT \(Reminder.id) FROM \(Reminder.self)", as: Int.self)
+    /// // SELECT "reminders"."id" FROM "reminders"
+    /// ```
+    public static subscript<Member: _TableColumnExpression>(
+      dynamicMember keyPath: KeyPath<TableColumns, Member>
+    ) -> Member {
+      columns[keyPath: keyPath]
     }
-    return "SELECT \(TableColumns.allColumns.map { open($0) }.joined(separator: ", "))"
-  }
 
-  public var queryFragment: QueryFragment {
-    func open<Root, Value>(_ column: some TableColumnExpression<Root, Value>) -> QueryFragment {
-      Value(queryOutput: (self as! Root)[keyPath: column.keyPath]).queryFragment
+    public var query: QueryFragment {
+      func open<Root, Value>(_ column: some TableColumnExpression<Root, Value>) -> QueryFragment {
+        let value = Value(queryOutput: (self as! Root)[keyPath: column.keyPath])
+        return "\(value) AS \(quote: column.name)"
+      }
+      return "SELECT \(TableColumns.allColumns.map { open($0) }.joined(separator: ", "))"
     }
-    return TableColumns.allColumns.map { open($0) }.joined(separator: ", ")
-  }
 
-  public var _allColumns: [any QueryExpression] {
-    func open<Root, Value>(_ column: some TableColumnExpression<Root, Value>) -> any QueryExpression
-    {
-      Value(queryOutput: (self as! Root)[keyPath: column.keyPath])
+    public var queryFragment: QueryFragment {
+      func open<Root, Value>(_ column: some TableColumnExpression<Root, Value>) -> QueryFragment {
+        Value(queryOutput: (self as! Root)[keyPath: column.keyPath]).queryFragment
+      }
+      return TableColumns.allColumns.map { open($0) }.joined(separator: ", ")
     }
-    return TableColumns.allColumns.map { open($0) }
-  }
+
+    public var _allColumns: [any QueryExpression] {
+      func open<Root, Value>(_ column: some TableColumnExpression<Root, Value>)
+        -> any QueryExpression
+      {
+        Value(queryOutput: (self as! Root)[keyPath: column.keyPath])
+      }
+      return TableColumns.allColumns.map { open($0) }
+    }
+  #endif
 }
 
 extension Table where DefaultScope == Where<Self> {

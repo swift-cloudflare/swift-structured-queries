@@ -1,4 +1,6 @@
-public import Foundation
+#if !hasFeature(Embedded)
+  public import Foundation
+#endif
 
 /// A type that can decode itself from a query.
 public protocol QueryDecodable: _OptionalPromotable, _SendableMetatype {
@@ -11,14 +13,16 @@ public protocol QueryDecodable: _OptionalPromotable, _SendableMetatype {
   init(decoder: inout some QueryDecoder) throws
 }
 
-extension [UInt8]: QueryDecodable {
-  @inlinable
-  public init(decoder: inout some QueryDecoder) throws {
-    guard let result = try decoder.decode([UInt8].self)
-    else { throw QueryDecodingError.missingRequiredColumn }
-    self = result
+#if !hasFeature(Embedded)
+  extension [UInt8]: QueryDecodable {
+    @inlinable
+    public init(decoder: inout some QueryDecoder) throws {
+      guard let result = try decoder.decode([UInt8].self)
+      else { throw QueryDecodingError.missingRequiredColumn }
+      self = result
+    }
   }
-}
+#endif
 
 extension Double: QueryDecodable {
   @inlinable
@@ -54,14 +58,16 @@ extension Bool: QueryDecodable {
   }
 }
 
-extension Date: QueryDecodable {
-  @inlinable
-  public init(decoder: inout some QueryDecoder) throws {
-    guard let result = try decoder.decode(Date.self)
-    else { throw QueryDecodingError.missingRequiredColumn }
-    self = result
+#if !hasFeature(Embedded)
+  extension Date: QueryDecodable {
+    @inlinable
+    public init(decoder: inout some QueryDecoder) throws {
+      guard let result = try decoder.decode(Date.self)
+      else { throw QueryDecodingError.missingRequiredColumn }
+      self = result
+    }
   }
-}
+#endif
 
 extension Float: QueryDecodable {
   @inlinable
@@ -149,14 +155,16 @@ extension UInt64: QueryDecodable {
   }
 }
 
-extension UUID: QueryDecodable {
-  @inlinable
-  public init(decoder: inout some QueryDecoder) throws {
-    guard let result = try decoder.decode(UUID.self)
-    else { throw QueryDecodingError.missingRequiredColumn }
-    self = result
+#if !hasFeature(Embedded)
+  extension UUID: QueryDecodable {
+    @inlinable
+    public init(decoder: inout some QueryDecoder) throws {
+      guard let result = try decoder.decode(UUID.self)
+      else { throw QueryDecodingError.missingRequiredColumn }
+      self = result
+    }
   }
-}
+#endif
 
 extension QueryDecodable where Self: LosslessStringConvertible {
   @inlinable

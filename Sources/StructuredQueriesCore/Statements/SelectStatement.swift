@@ -20,15 +20,17 @@ extension SelectStatement {
     asSelect().clauses
   }
 
-  /// Explicitly selects all columns and tables from this statement.
-  ///
-  /// - Returns: A select statement.
-  public func selectStar<each J: Table>() -> Select<(From, repeat each J), From, Joins>
-  where Joins == (repeat each J) {
-    var select = Select<(From, repeat each J), From, Joins>()
-    select.clauses = asSelect().clauses
-    return select
-  }
+  #if !hasFeature(Embedded)
+    /// Explicitly selects all columns and tables from this statement.
+    ///
+    /// - Returns: A select statement.
+    public func selectStar<each J: Table>() -> Select<(From, repeat each J), From, Joins>
+    where Joins == (repeat each J) {
+      var select = Select<(From, repeat each J), From, Joins>()
+      select.clauses = asSelect().clauses
+      return select
+    }
+  #endif
 }
 
 public typealias SelectStatementOf<From: Table, each Join: Table> =
@@ -43,23 +45,25 @@ extension SelectStatement {
   }
 }
 
-// NB: https://sqlite.org/lang_upsert.html#parsing_ambiguity
-protocol HasUpsertParsingAmbiguity {
-  var hasUpsertParsingAmbiguity: Bool { get }
-}
-
-extension HasUpsertParsingAmbiguity where Self: SelectStatement {
-  var hasUpsertParsingAmbiguity: Bool {
-    _selectClauses.hasUpsertParsingAmbiguity
+#if !hasFeature(Embedded)
+  // NB: https://sqlite.org/lang_upsert.html#parsing_ambiguity
+  protocol HasUpsertParsingAmbiguity {
+    var hasUpsertParsingAmbiguity: Bool { get }
   }
-}
 
-extension Select: HasUpsertParsingAmbiguity {
-  var hasUpsertParsingAmbiguity: Bool {
-    _rendersFromClause && clauses.hasUpsertParsingAmbiguity
+  extension HasUpsertParsingAmbiguity where Self: SelectStatement {
+    var hasUpsertParsingAmbiguity: Bool {
+      _selectClauses.hasUpsertParsingAmbiguity
+    }
   }
-}
-extension Where: HasUpsertParsingAmbiguity {}
+
+  extension Select: HasUpsertParsingAmbiguity {
+    var hasUpsertParsingAmbiguity: Bool {
+      _rendersFromClause && clauses.hasUpsertParsingAmbiguity
+    }
+  }
+  extension Where: HasUpsertParsingAmbiguity {}
+#endif
 
 extension _SelectClauses {
   var hasUpsertParsingAmbiguity: Bool {

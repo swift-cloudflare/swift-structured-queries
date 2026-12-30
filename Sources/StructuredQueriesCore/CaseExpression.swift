@@ -120,10 +120,10 @@ public struct Cases<Base, QueryValue: _OptionalProtocol>: QueryExpression {
   /// - Returns: A `CASE` expression.
   public func `else`(
     _ expression: some QueryExpression<QueryValue.Wrapped>
-  ) -> some QueryExpression<QueryValue.Wrapped> {
+  ) -> some _ComputedExpression<QueryValue.Wrapped> {
     var cases = self
     cases.cases.append("ELSE \(expression)")
-    return SQLQueryExpression(cases.queryFragment)
+    return _computed(SQLQueryExpression(cases.queryFragment))
   }
 
   public var queryFragment: QueryFragment {
