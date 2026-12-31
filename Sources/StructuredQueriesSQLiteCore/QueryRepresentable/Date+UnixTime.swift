@@ -40,7 +40,18 @@
 
   extension Date.UnixTimeRepresentation: QueryBindable {
     public var queryBinding: QueryBinding {
-      .int(Int64(queryOutput.timeIntervalSince1970))
+      let seconds = queryOutput.timeIntervalSince1970
+      guard let integer = Int64(exactly: seconds.rounded(.towardZero))
+      else { return .invalid(UnixTimeOverflowError(seconds: seconds)) }
+      return .int(integer)
+    }
+  }
+
+  private struct UnixTimeOverflowError: LocalizedError {
+    let seconds: TimeInterval
+
+    var errorDescription: String? {
+      "\(seconds) seconds past the unix epoch are not a 64-bit integer"
     }
   }
 

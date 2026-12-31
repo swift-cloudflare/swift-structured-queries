@@ -72,6 +72,25 @@ extension SnapshotTests {
       }
     }
 
+    @Test func unixTime() {
+      let expectations: [(TimeInterval, Int64)] = [
+        (1.9, 1), (-1.9, -1), (0, 0), (1_517_184_480.5, 1_517_184_480),
+      ]
+      for (seconds, expected) in expectations {
+        let date = Date.UnixTimeRepresentation(queryOutput: Date(timeIntervalSince1970: seconds))
+        #expect(date.queryBinding == .int(expected))
+      }
+    }
+
+    @Test func unixTimeOverflow() {
+      for seconds in [1e20, -1e20, 9_223_372_036_854_775_808, .infinity, -.infinity, .nan] {
+        let date = Date.UnixTimeRepresentation(queryOutput: Date(timeIntervalSince1970: seconds))
+        #expect(throws: (any Error).self, "\(seconds)") {
+          try db.execute(#sql("SELECT \(date)", as: Date.UnixTimeRepresentation.self))
+        }
+      }
+    }
+
     @Test func uuids() throws {
       assertQuery(
         SimpleSelect {
