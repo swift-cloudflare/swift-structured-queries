@@ -115,7 +115,9 @@ extension Int32: QueryDecodable {
 extension UInt: QueryDecodable {
   @inlinable
   public init(decoder: inout some QueryDecoder) throws {
-    try self.init(UInt64(decoder: &decoder))
+    let n = try UInt64(decoder: &decoder)
+    guard (UInt64(UInt.min)...UInt64(UInt.max)).contains(n) else { throw OverflowError() }
+    self.init(n)
   }
 }
 
