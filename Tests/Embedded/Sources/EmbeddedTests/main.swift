@@ -468,6 +468,12 @@ check(
   decoding(ListCount.self, [.text("a"), .integer(2)]) == ListCount(title: "a", count: 2))
 check("decode missing", decoding(ListCount.self, [.text("a"), .null]) == nil)
 check("decode overflow", decoding(Int8.self, [.integer(300)]) == nil)
+do {
+  // This has to throw, and not stop the program, on WebAssembly, where `UInt` has 32 bits.
+  let value: UInt64 = 5_000_000_000
+  var decoder = RowDecoder([.integer(Int64(value))])
+  check("decode UInt", (try? UInt(decoder: &decoder)) == UInt(exactly: value))
+}
 check("decode raw value", decoding(Priority.self, [.integer(2)]) == .medium)
 check("decode unknown raw value", decoding(Priority.self, [.integer(9)]) == nil)
 let eventValues: [Value] = [.integer(1), .integer(0), .integer(1)]
